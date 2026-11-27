@@ -34,8 +34,8 @@ export default function SignInPage() {
   return (
     <AuthLayout
       kicker="WELCOME BACK"
-      title="Sign in to your admin desk"
-      description="Manage verified plots, societies, and incoming buyer inquiries."
+      title="Sign in to your account"
+      description="Sign in to continue to your Yazdani Enterprises account."
       footer={
         <>
           Need an account?{' '}
@@ -54,7 +54,7 @@ export default function SignInPage() {
           type="email"
           value={email}
           onChange={setEmail}
-          placeholder="admin@yazdanienterprises.com"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />

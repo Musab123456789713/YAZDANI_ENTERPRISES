@@ -3,7 +3,6 @@ import type { D1Database, Fetcher, Request as WorkerRequest } from '@cloudflare/
 interface Env {
   ASSETS: Fetcher;
   DB?: D1Database;
-  ADMIN_INVITE_CODE?: string;
   SESSION_SECRET?: string;
 }
 
@@ -233,7 +232,6 @@ async function register(request: WorkerRequest, env: Env) {
   const fullName = stringField(body, 'full_name').trim();
   const email = normalizeEmail(stringField(body, 'email'));
   const password = stringField(body, 'password');
-  const inviteCode = stringField(body, 'invite_code').trim();
 
   if (!fullName || !isValidEmail(email) || password.length < 8) {
     return json({ error: 'Enter a name, a valid email, and a password of at least 8 characters.' }, 400);
@@ -245,13 +243,6 @@ async function register(request: WorkerRequest, env: Env) {
     userCount = Number(countRow?.count ?? 0);
   } catch {
     return json({ error: 'Unable to check accounts. Apply the database migrations first.' }, 500);
-  }
-
-  if (userCount > 0) {
-    const expectedInvite = env.ADMIN_INVITE_CODE?.trim();
-    if (!inviteCode || !expectedInvite || !constantTimeEqual(inviteCode, expectedInvite)) {
-      return json({ error: 'A valid admin invite code is required.' }, 403);
-    }
   }
 
   try {
@@ -266,13 +257,14 @@ async function register(request: WorkerRequest, env: Env) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const passwordHash = await hashPassword(password, salt);
   const now = new Date().toISOString();
+  const role = userCount === 0 ? 'admin' : 'editor';
 
   let insertedId: number;
   try {
     const result = await env.DB.prepare(
       'INSERT INTO USERS (full_name, email, password_hash, salt, role, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
     )
-      .bind(fullName, email, passwordHash, toHex(salt), 'admin', now, now)
+      .bind(fullName, email, passwordHash, toHex(salt), role, now, now)
       .run();
     insertedId = Number(result.meta.last_row_id);
   } catch {

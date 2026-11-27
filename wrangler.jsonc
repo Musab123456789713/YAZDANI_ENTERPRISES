@@ -16,8 +16,7 @@
     }
   ],
   "vars": {
-    // Replace these before deploying. Prefer `wrangler secret put SESSION_SECRET`.
-    "ADMIN_INVITE_CODE": "replace-with-admin-invite-code",
+    // Replace before deploying. Prefer `wrangler secret put SESSION_SECRET`.
     "SESSION_SECRET": "replace-with-a-long-random-session-secret"
   }
 }

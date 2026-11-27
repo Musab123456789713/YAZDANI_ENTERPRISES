@@ -10,7 +10,6 @@ export default function CreateAccountPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +33,7 @@ export default function CreateAccountPage() {
 
     setLoading(true);
     try {
-      await signUp(fullName.trim(), email.trim(), password, inviteCode.trim());
+      await signUp(fullName.trim(), email.trim(), password);
       window.location.replace('/admin');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Unable to create account. Please try again.');
@@ -44,9 +43,9 @@ export default function CreateAccountPage() {
 
   return (
     <AuthLayout
-      kicker="PRIVATE ACCESS"
-      title="Create your admin account"
-      description="Join the Yazdani Enterprises management desk."
+      kicker="GET STARTED"
+      title="Create your account"
+      description="Create your Yazdani Enterprises account."
       footer={
         <>
           Already registered?{' '}
@@ -59,17 +58,12 @@ export default function CreateAccountPage() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {error ? <AuthAlert message={error} /> : null}
 
-        <div className="rounded-lg border border-[#D4AF37]/20 bg-[#D4AF37]/5 px-3 py-2.5 font-body-sm text-[12px] leading-relaxed text-[#C9B98F]">
-          The first account created becomes the primary administrator automatically. Every account after that requires
-          the admin invite code.
-        </div>
-
         <AuthField
           id="full_name"
           label="Full Name"
           value={fullName}
           onChange={setFullName}
-          placeholder="Musab Ali"
+          placeholder="Enter your full name"
           autoComplete="name"
           required
         />
@@ -80,7 +74,7 @@ export default function CreateAccountPage() {
           type="email"
           value={email}
           onChange={setEmail}
-          placeholder="admin@yazdanienterprises.com"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />
@@ -115,15 +109,6 @@ export default function CreateAccountPage() {
           placeholder="Repeat your password"
           autoComplete="new-password"
           required
-        />
-
-        <AuthField
-          id="invite_code"
-          label="Admin Invite Code"
-          value={inviteCode}
-          onChange={setInviteCode}
-          placeholder="Only required after the first account"
-          autoComplete="off"
         />
 
         <button

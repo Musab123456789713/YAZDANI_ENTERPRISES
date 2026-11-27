@@ -39,11 +39,11 @@ export function signIn(email: string, password: string) {
   });
 }
 
-export function signUp(fullName: string, email: string, password: string, inviteCode: string) {
+export function signUp(fullName: string, email: string, password: string) {
   return request<AuthResponse>('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ full_name: fullName, email, password, invite_code: inviteCode }),
+    body: JSON.stringify({ full_name: fullName, email, password }),
   });
 }
 
