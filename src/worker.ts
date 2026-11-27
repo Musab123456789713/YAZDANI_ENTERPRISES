@@ -629,22 +629,31 @@ function googleRedirectUri(request: WorkerRequest): string {
 }
 
 async function startGoogleAuth(request: WorkerRequest, env: Env) {
-  const config = getGoogleConfig(env);
-  if (!config) {
-    return oauthErrorRedirect('oauth_unavailable');
+  const clientId = env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
+  if (!clientId) {
+    return json({ error: 'Google OAuth is not configured. Set GOOGLE_CLIENT_ID.' }, 500);
+  }
+  if (!clientSecret) {
+    return json({ error: 'Google OAuth is not configured. Set GOOGLE_CLIENT_SECRET.' }, 500);
   }
 
   const state = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const authorizationUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   authorizationUrl.search = new URLSearchParams({
-    client_id: config.clientId,
-    redirect_uri: googleRedirectUri(request),
+    client_id: clientId,
+    redirect_uri: `${new URL(request.url).origin}/api/auth/google/callback`,
     response_type: 'code',
     scope: 'openid email profile',
     state,
   }).toString();
 
-  return redirect(authorizationUrl.toString(), [oauthStateCookie(state)]);
+  // Response.redirect() produces the canonical 302 Location header, but its
+  // headers are immutable, so copy them to attach the short-lived state cookie.
+  const oauthRedirect = Response.redirect(authorizationUrl.toString(), 302);
+  const headers = new Headers(oauthRedirect.headers);
+  headers.append('Set-Cookie', oauthStateCookie(state));
+  return new Response(null, { status: oauthRedirect.status, headers });
 }
 
 async function googleCallback(request: WorkerRequest, env: Env) {
