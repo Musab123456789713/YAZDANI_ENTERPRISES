@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import UsersAccessPanel from '@/components/auth/UsersAccessPanel';
 import Icon from '@/components/ui/Icon';
 import { getAuthenticatedUser, signOut, type AuthUser } from '@/lib/auth';
 
@@ -148,6 +149,17 @@ export default function AdminDashboard() {
             </div>
           </div>
         </section>
+
+        {user.role === 'admin' ? (
+          <UsersAccessPanel currentUserId={user.id} />
+        ) : (
+          <section className="mt-6 rounded-2xl border border-[#D4AF37]/20 bg-[#141414] p-6">
+            <h2 className="font-title-md text-[16px] font-semibold text-[#F5F1E8]">Users &amp; Access</h2>
+            <p className="mt-2 font-body-sm text-[13px] text-[#B9B0A0]">
+              Admin access is required to manage users and roles.
+            </p>
+          </section>
+        )}
 
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           {MANAGEMENT_SECTIONS.map((section) => (

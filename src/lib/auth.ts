@@ -5,6 +5,16 @@ export interface AuthUser {
   role: string;
 }
 
+export interface ManagedUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+  is_active: number;
+  created_at: string;
+  updated_at: string;
+}
+
 interface AuthResponse {
   user: AuthUser;
 }
@@ -53,4 +63,20 @@ export function signOut() {
 
 export function getAuthenticatedUser() {
   return request<AuthResponse>('/api/auth/me');
+}
+
+export function getAdminUsers() {
+  return request<ManagedUser[]>('/api/admin/users');
+}
+
+export function updateAdminUser(id: number, changes: { role?: 'admin' | 'editor'; is_active?: 0 | 1 }) {
+  return request<ManagedUser>(`/api/admin/users/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(changes),
+  });
+}
+
+export function deleteAdminUser(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/users/${id}`, { method: 'DELETE' });
 }

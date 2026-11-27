@@ -19,6 +19,21 @@ interface UserWithCredentials extends AuthUser {
   is_active: number;
 }
 
+interface AdminUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+  is_active: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface AuthContext {
+  user: AuthUser;
+  db: D1Database;
+}
+
 interface SessionPayload {
   sub: number;
   email: string;
@@ -55,6 +70,10 @@ function methodNotAllowed() {
 
 function unauthorized() {
   return json({ error: 'Unauthorized' }, 401);
+}
+
+function forbidden() {
+  return json({ error: 'Forbidden' }, 403);
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -215,6 +234,217 @@ async function verifySessionToken(token: string, secret: string): Promise<Sessio
   }
 }
 
+async function authenticate(request: WorkerRequest, env: Env): Promise<AuthContext | Response> {
+  const secret = getSessionSecret(env);
+  if (!secret) {
+    return json({ error: 'Session secret is not configured' }, 500);
+  }
+  if (!env.DB) {
+    return json({ error: 'Database binding is not configured' }, 503);
+  }
+
+  const db = env.DB;
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!token) {
+    return unauthorized();
+  }
+
+  const payload = await verifySessionToken(token, secret);
+  if (!payload) {
+    return unauthorized();
+  }
+
+  try {
+    const user = await db
+      .prepare('SELECT id, full_name, email, role FROM USERS WHERE id = ? AND is_active = 1')
+      .bind(payload.sub)
+      .first<AuthUser>();
+    if (!user) {
+      return unauthorized();
+    }
+    return { user, db };
+  } catch {
+    return json({ error: 'Unable to verify session.' }, 500);
+  }
+}
+
+async function requireAdmin(request: WorkerRequest, env: Env): Promise<AuthContext | Response> {
+  const auth = await authenticate(request, env);
+  if (auth instanceof Response) {
+    return auth;
+  }
+  if (auth.user.role !== 'admin') {
+    return forbidden();
+  }
+  return auth;
+}
+
+async function getActiveAdminCount(db: D1Database): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS count FROM USERS WHERE role = 'admin' AND is_active = 1")
+    .first<{ count: number }>();
+  return Number(row?.count ?? 0);
+}
+
+async function listAdminUsers(db: D1Database) {
+  try {
+    const { results } = await db
+      .prepare('SELECT id, full_name, email, role, is_active, created_at, updated_at FROM USERS ORDER BY id ASC')
+      .all<AdminUser>();
+    return json(results);
+  } catch {
+    return json({ error: 'Unable to load users.' }, 500);
+  }
+}
+
+async function updateAdminUser(request: WorkerRequest, db: D1Database, targetId: number) {
+  const body = await readJsonBody(request);
+  if (!body) {
+    return json({ error: 'Invalid request body' }, 400);
+  }
+
+  const hasRole = Object.prototype.hasOwnProperty.call(body, 'role');
+  const hasActive = Object.prototype.hasOwnProperty.call(body, 'is_active');
+  if (!hasRole && !hasActive) {
+    return json({ error: 'No changes supplied.' }, 400);
+  }
+
+  let target: { id: number; role: string; is_active: number } | null;
+  try {
+    target = await db.prepare('SELECT id, role, is_active FROM USERS WHERE id = ?').bind(targetId).first<{
+      id: number;
+      role: string;
+      is_active: number;
+    }>();
+  } catch {
+    return json({ error: 'Unable to load user.' }, 500);
+  }
+  if (!target) {
+    return json({ error: 'User not found.' }, 404);
+  }
+
+  let nextRole = target.role;
+  if (hasRole) {
+    const role = stringField(body, 'role');
+    if (role !== 'admin' && role !== 'editor') {
+      return json({ error: "Role must be 'admin' or 'editor'." }, 400);
+    }
+    nextRole = role;
+  }
+
+  const currentActive = Number(target.is_active);
+  let nextActive = currentActive;
+  if (hasActive) {
+    const value = body.is_active;
+    if (value !== 0 && value !== 1 && value !== true && value !== false) {
+      return json({ error: 'is_active must be 1 or 0.' }, 400);
+    }
+    nextActive = Number(value);
+  }
+
+  if (nextRole === target.role && nextActive === currentActive) {
+    return json({ error: 'No changes supplied.' }, 400);
+  }
+
+  const wasActiveAdmin = target.role === 'admin' && currentActive === 1;
+  const remainsActiveAdmin = nextRole === 'admin' && nextActive === 1;
+  if (wasActiveAdmin && !remainsActiveAdmin) {
+    try {
+      if ((await getActiveAdminCount(db)) <= 1) {
+        return json({ error: 'At least one active admin must remain.' }, 409);
+      }
+    } catch {
+      return json({ error: 'Unable to verify admin availability.' }, 500);
+    }
+  }
+
+  try {
+    await db
+      .prepare("UPDATE USERS SET role = ?, is_active = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(nextRole, nextActive, targetId)
+      .run();
+  } catch {
+    return json({ error: 'Unable to update user.' }, 500);
+  }
+
+  const updated = await db
+    .prepare('SELECT id, full_name, email, role, is_active, created_at, updated_at FROM USERS WHERE id = ?')
+    .bind(targetId)
+    .first<AdminUser>();
+  if (!updated) {
+    return json({ error: 'Unable to load updated user.' }, 500);
+  }
+  return json(updated);
+}
+
+async function deleteAdminUser(db: D1Database, requester: AuthUser, targetId: number) {
+  let target: { id: number; role: string; is_active: number } | null;
+  try {
+    target = await db.prepare('SELECT id, role, is_active FROM USERS WHERE id = ?').bind(targetId).first<{
+      id: number;
+      role: string;
+      is_active: number;
+    }>();
+  } catch {
+    return json({ error: 'Unable to load user.' }, 500);
+  }
+  if (!target) {
+    return json({ error: 'User not found.' }, 404);
+  }
+
+  if (target.role === 'admin' && Number(target.is_active) === 1) {
+    try {
+      if ((await getActiveAdminCount(db)) <= 1) {
+        const message =
+          target.id === requester.id
+            ? 'You cannot remove your own account while it is the last active admin.'
+            : 'At least one active admin must remain.';
+        return json({ error: message }, 409);
+      }
+    } catch {
+      return json({ error: 'Unable to verify admin availability.' }, 500);
+    }
+  }
+
+  try {
+    await db.prepare('DELETE FROM USERS WHERE id = ?').bind(targetId).run();
+  } catch {
+    return json({ error: 'Unable to remove user.' }, 500);
+  }
+  return json({ ok: true });
+}
+
+async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
+  const auth = await requireAdmin(request, env);
+  if (auth instanceof Response) {
+    return auth;
+  }
+
+  const { db, user } = auth;
+
+  if (pathname === '/api/admin/users') {
+    return request.method === 'GET' ? listAdminUsers(db) : methodNotAllowed();
+  }
+
+  const match = pathname.match(/^\/api\/admin\/users\/(\d+)$/);
+  if (!match) {
+    return json({ error: 'Not found' }, 404);
+  }
+
+  const targetId = Number(match[1]);
+  if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+    return json({ error: 'Invalid user id.' }, 400);
+  }
+
+  if (request.method === 'PUT') {
+    return updateAdminUser(request, db, targetId);
+  }
+  if (request.method === 'DELETE') {
+    return deleteAdminUser(db, user, targetId);
+  }
+  return methodNotAllowed();
+}
+
 async function register(request: WorkerRequest, env: Env) {
   const secret = getSessionSecret(env);
   if (!secret) {
@@ -333,33 +563,11 @@ async function login(request: WorkerRequest, env: Env) {
 }
 
 async function me(request: WorkerRequest, env: Env) {
-  const secret = getSessionSecret(env);
-  if (!secret) {
-    return json({ error: 'Session secret is not configured' }, 500);
+  const auth = await authenticate(request, env);
+  if (auth instanceof Response) {
+    return auth;
   }
-
-  const token = readCookie(request, SESSION_COOKIE);
-  if (!token) {
-    return unauthorized();
-  }
-
-  const payload = await verifySessionToken(token, secret);
-  if (!payload) {
-    return unauthorized();
-  }
-
-  if (!env.DB) {
-    return json({ error: 'Database binding is not configured' }, 503);
-  }
-
-  const user = await env.DB.prepare('SELECT id, full_name, email, role FROM USERS WHERE id = ? AND is_active = 1')
-    .bind(payload.sub)
-    .first<AuthUser>();
-  if (!user) {
-    return unauthorized();
-  }
-
-  return json({ user });
+  return json({ user: auth.user });
 }
 
 async function handleAuth(request: WorkerRequest, env: Env, pathname: string) {
@@ -403,6 +611,10 @@ export default {
 
     if (pathname.startsWith('/api/auth/')) {
       return handleAuth(request, env, pathname);
+    }
+
+    if (pathname.startsWith('/api/admin/')) {
+      return handleAdmin(request, env, pathname);
     }
 
     if (pathname === '/api/health') {
