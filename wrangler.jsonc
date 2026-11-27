@@ -5,7 +5,8 @@
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
   },
   "d1_databases": [
     {
@@ -13,5 +14,10 @@
       "database_name": "yazdani_database"
       // Add "database_id" after creating the database, or let Wrangler provision it.
     }
-  ]
+  ],
+  "vars": {
+    // Replace these before deploying. Prefer `wrangler secret put SESSION_SECRET`.
+    "ADMIN_INVITE_CODE": "replace-with-admin-invite-code",
+    "SESSION_SECRET": "replace-with-a-long-random-session-secret"
+  }
 }
