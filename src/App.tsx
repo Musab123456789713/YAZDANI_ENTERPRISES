@@ -6,8 +6,7 @@ import HeroSection from '@/components/home/HeroSection';
 import { LegalAdvisory, SocietiesList, TourCta } from '@/components/home/SocietiesAndLegal';
 import { TrustIndicators } from '@/components/home/TrustAndStats';
 import AdminDashboard from '@/components/auth/AdminDashboard';
-import CreateAccountPage from '@/components/auth/CreateAccountPage';
-import SignInPage from '@/components/auth/SignInPage';
+import AuthPage from '@/components/auth/AuthPage';
 
 function PublicSite() {
   return (
@@ -30,12 +29,13 @@ function PublicSite() {
 function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 
-  if (pathname === '/login' || pathname === '/admin/login') {
-    return <SignInPage />;
-  }
-
-  if (pathname === '/register' || pathname === '/admin/register') {
-    return <CreateAccountPage />;
+  if (
+    pathname === '/login' ||
+    pathname === '/admin/login' ||
+    pathname === '/register' ||
+    pathname === '/admin/register'
+  ) {
+    return <AuthPage />;
   }
 
   if (pathname === '/admin') {
