@@ -4,6 +4,8 @@ interface Env {
   ASSETS: Fetcher;
   DB?: D1Database;
   SESSION_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 interface AuthUser {
@@ -34,6 +36,27 @@ interface AuthContext {
   db: D1Database;
 }
 
+interface GoogleLookupUser extends AuthUser {
+  is_active: number;
+  google_id: string | null;
+  avatar_url: string | null;
+}
+
+type OAuthErrorCode =
+  | 'account_disabled'
+  | 'oauth_unavailable'
+  | 'oauth_failed'
+  | 'oauth_cancelled'
+  | 'oauth_email_unverified';
+
+interface GoogleProfile {
+  sub?: unknown;
+  email?: unknown;
+  name?: unknown;
+  picture?: unknown;
+  email_verified?: unknown;
+}
+
 interface SessionPayload {
   sub: number;
   email: string;
@@ -52,6 +75,8 @@ const API_TABLES: Record<string, ApiTable> = {
 
 const SESSION_COOKIE = 'yazdani_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const OAUTH_STATE_COOKIE = 'yazdani_oauth_state';
+const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 const PBKDF2_ITERATIONS = 120_000;
 
 const encoder = new TextEncoder();
@@ -151,6 +176,32 @@ function sessionCookie(token: string): string {
 
 function clearedSessionCookie(): string {
   return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+function oauthStateCookie(state: string): string {
+  return `${OAUTH_STATE_COOKIE}=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${OAUTH_STATE_TTL_SECONDS}`;
+}
+
+function clearedOAuthStateCookie(): string {
+  return `${OAUTH_STATE_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+function redirect(location: string, cookies: string[] = []): Response {
+  const headers = new Headers({ Location: location });
+  for (const cookie of cookies) {
+    headers.append('Set-Cookie', cookie);
+  }
+  return new Response(null, { status: 302, headers });
+}
+
+function oauthErrorRedirect(code: OAuthErrorCode): Response {
+  return redirect(`/admin/login?error=${code}`, [clearedOAuthStateCookie()]);
+}
+
+function getGoogleConfig(env: Env): { clientId: string; clientSecret: string } | null {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
 function readCookie(request: WorkerRequest, name: string): string | null {
@@ -546,6 +597,9 @@ async function login(request: WorkerRequest, env: Env) {
   if (!user || Number(user.is_active) !== 1) {
     return unauthorized();
   }
+  if (!user.password_hash || !user.salt) {
+    return json({ error: 'This account uses Google sign-in. Please continue with Google.' }, 400);
+  }
 
   const passwordHash = await hashPassword(password, fromHex(user.salt));
   if (!constantTimeEqual(passwordHash, user.password_hash)) {
@@ -570,12 +624,169 @@ async function me(request: WorkerRequest, env: Env) {
   return json({ user: auth.user });
 }
 
+function googleRedirectUri(request: WorkerRequest): string {
+  return `${new URL(request.url).origin}/api/auth/google/callback`;
+}
+
+async function startGoogleAuth(request: WorkerRequest, env: Env) {
+  const config = getGoogleConfig(env);
+  if (!config) {
+    return oauthErrorRedirect('oauth_unavailable');
+  }
+
+  const state = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const authorizationUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authorizationUrl.search = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: googleRedirectUri(request),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+  }).toString();
+
+  return redirect(authorizationUrl.toString(), [oauthStateCookie(state)]);
+}
+
+async function googleCallback(request: WorkerRequest, env: Env) {
+  const secret = getSessionSecret(env);
+  const config = getGoogleConfig(env);
+  if (!secret || !config || !env.DB) {
+    return oauthErrorRedirect('oauth_unavailable');
+  }
+
+  const url = new URL(request.url);
+  if (url.searchParams.has('error')) {
+    return oauthErrorRedirect('oauth_cancelled');
+  }
+
+  const code = url.searchParams.get('code') ?? '';
+  const state = url.searchParams.get('state') ?? '';
+  const storedState = readCookie(request, OAUTH_STATE_COOKIE);
+  if (!code || !state || !storedState || !constantTimeEqual(state, storedState)) {
+    return oauthErrorRedirect('oauth_failed');
+  }
+
+  let profile: GoogleProfile;
+  try {
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        redirect_uri: googleRedirectUri(request),
+        grant_type: 'authorization_code',
+      }).toString(),
+    });
+    if (!tokenResponse.ok) {
+      return oauthErrorRedirect('oauth_failed');
+    }
+
+    const tokens: unknown = await tokenResponse.json();
+    const accessToken =
+      tokens && typeof tokens === 'object' && 'access_token' in tokens && typeof tokens.access_token === 'string'
+        ? tokens.access_token
+        : '';
+    if (!accessToken) {
+      return oauthErrorRedirect('oauth_failed');
+    }
+
+    const profileResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!profileResponse.ok) {
+      return oauthErrorRedirect('oauth_failed');
+    }
+    profile = (await profileResponse.json()) as GoogleProfile;
+  } catch {
+    return oauthErrorRedirect('oauth_failed');
+  }
+
+  const googleId = typeof profile.sub === 'string' ? profile.sub.trim() : '';
+  const email = normalizeEmail(typeof profile.email === 'string' ? profile.email : '');
+  const fullName =
+    typeof profile.name === 'string' && profile.name.trim() ? profile.name.trim() : email.split('@')[0] || 'Google User';
+  const avatarUrl = typeof profile.picture === 'string' ? profile.picture.trim() : '';
+
+  if (!googleId || !isValidEmail(email)) {
+    return oauthErrorRedirect('oauth_failed');
+  }
+  if (profile.email_verified !== true) {
+    return oauthErrorRedirect('oauth_email_unverified');
+  }
+
+  const db = env.DB;
+  let existing: GoogleLookupUser | null;
+  try {
+    existing = await db
+      .prepare('SELECT id, full_name, email, role, is_active, google_id, avatar_url FROM USERS WHERE google_id = ?')
+      .bind(googleId)
+      .first<GoogleLookupUser>();
+    if (!existing) {
+      existing = await db
+        .prepare('SELECT id, full_name, email, role, is_active, google_id, avatar_url FROM USERS WHERE email = ?')
+        .bind(email)
+        .first<GoogleLookupUser>();
+    }
+  } catch {
+    return oauthErrorRedirect('oauth_failed');
+  }
+
+  if (existing && Number(existing.is_active) !== 1) {
+    return oauthErrorRedirect('account_disabled');
+  }
+
+  let userId: number;
+  try {
+    if (existing) {
+      userId = existing.id;
+      await db
+        .prepare("UPDATE USERS SET google_id = ?, avatar_url = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind(existing.google_id || googleId, avatarUrl || existing.avatar_url || '', userId)
+        .run();
+    } else {
+      const countRow = await db.prepare('SELECT COUNT(*) AS count FROM USERS').first<{ count: number }>();
+      const role = Number(countRow?.count ?? 0) === 0 ? 'admin' : 'editor';
+      const now = new Date().toISOString();
+      const result = await db
+        .prepare(
+          'INSERT INTO USERS (full_name, email, password_hash, salt, role, is_active, google_id, avatar_url, created_at, updated_at) VALUES (?, ?, \'\', \'\', ?, 1, ?, ?, ?, ?)'
+        )
+        .bind(fullName, email, role, googleId, avatarUrl, now, now)
+        .run();
+      userId = Number(result.meta.last_row_id);
+    }
+  } catch {
+    return oauthErrorRedirect('oauth_failed');
+  }
+
+  let user: AuthUser | null;
+  try {
+    user = await db.prepare('SELECT id, full_name, email, role FROM USERS WHERE id = ?').bind(userId).first<AuthUser>();
+  } catch {
+    return oauthErrorRedirect('oauth_failed');
+  }
+  if (!user) {
+    return oauthErrorRedirect('oauth_failed');
+  }
+
+  const token = await createSessionToken(user, secret);
+  return redirect('/admin', [sessionCookie(token), clearedOAuthStateCookie()]);
+}
+
 async function handleAuth(request: WorkerRequest, env: Env, pathname: string) {
   if (pathname === '/api/auth/register') {
     return request.method === 'POST' ? register(request, env) : methodNotAllowed();
   }
   if (pathname === '/api/auth/login') {
     return request.method === 'POST' ? login(request, env) : methodNotAllowed();
+  }
+  if (pathname === '/api/auth/google') {
+    return request.method === 'GET' ? startGoogleAuth(request, env) : methodNotAllowed();
+  }
+  if (pathname === '/api/auth/google/callback') {
+    return request.method === 'GET' ? googleCallback(request, env) : methodNotAllowed();
   }
   if (pathname === '/api/auth/logout') {
     if (request.method !== 'POST') return methodNotAllowed();

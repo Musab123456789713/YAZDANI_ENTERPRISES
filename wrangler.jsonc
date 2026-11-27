@@ -18,5 +18,8 @@
   "vars": {
     // Replace before deploying. Prefer `wrangler secret put SESSION_SECRET`.
     "SESSION_SECRET": "replace-with-a-long-random-session-secret"
+    // Google OAuth is configured with secrets, not plain vars:
+    //   wrangler secret put GOOGLE_CLIENT_ID
+    //   wrangler secret put GOOGLE_CLIENT_SECRET
   }
 }
