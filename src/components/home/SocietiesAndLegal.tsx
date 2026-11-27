@@ -1,5 +1,5 @@
 import Icon from '@/components/ui/Icon';
-import { CONTACT, IMAGES, LEGAL_PILLARS, SOCIETIES, whatsappLink } from '@/data/siteContent';
+import { CONTACT, SOCIETIES, whatsappLink } from '@/data/siteContent';
 
 export function SocietiesList() {
   return (
@@ -44,59 +44,14 @@ export function SocietiesList() {
 export function LegalAdvisory() {
   return (
     <section id="legal" className="w-full px-space-md py-space-lg flex flex-col gap-space-md scroll-mt-16">
-      <div className="rounded-2xl bg-surface-container-low p-space-md shadow-xl flex flex-col gap-space-md relative overflow-hidden">
-        <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
-
-        <div className="flex flex-col gap-1 relative">
-          <div className="flex items-center gap-1.5 text-primary">
-            <Icon name="verified_user" className="text-[18px]" />
-            <span className="font-label-kicker text-label-kicker uppercase">FIDUCIARY TITLE GUARANTEE</span>
-          </div>
-          <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
-            Protecting Land Capital Through Unwavering Legal Rigor
-          </h2>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-1.5 text-primary">
+          <Icon name="verified_user" className="text-[18px]" />
+          <span className="font-label-kicker text-label-kicker uppercase">FIDUCIARY TITLE GUARANTEE</span>
         </div>
-
-        <figure className="p-space-md rounded-xl bg-surface-container flex flex-col gap-3 relative">
-          <div className="flex items-center gap-3">
-            <img
-              src={IMAGES.founder}
-              alt="Musab Ali, Principal Director Yazdani Enterprises"
-              className="w-14 h-14 rounded-full object-cover shadow-md"
-            />
-            <div className="flex flex-col">
-              <span className="font-title-md text-title-md text-on-surface font-bold">Musab Ali</span>
-              <span className="font-label-md text-label-md text-primary">Principal Director &amp; Land Consultant</span>
-              <span className="font-body-sm text-body-sm text-outline">Yazdani Advisory Karachi</span>
-            </div>
-          </div>
-          <blockquote className="font-body-md text-body-md text-on-surface-variant italic leading-relaxed">
-            “Our single covenant to Karachi families and overseas Pakistanis: Zero disputed files, physical plot
-            verification on site, and absolute peace of mind.”
-          </blockquote>
-        </figure>
-
-        <div className="flex flex-col gap-space-xs relative">
-          {LEGAL_PILLARS.map((pillar) => (
-            <div key={pillar.title} className="flex items-start gap-3">
-              <Icon name="check_circle" className="text-primary text-[20px] mt-0.5" />
-              <div className="flex flex-col">
-                <span className="font-title-md text-title-md text-on-surface font-semibold">{pillar.title}</span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant">{pillar.description}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <a
-          href={whatsappLink('Assalam o Alaikum Musab Bhai I need plot consultancy in Karachi')}
-          target="_blank"
-          rel="noreferrer"
-          className="w-full h-12 rounded-lg bg-surface-container-high text-primary font-title-md text-title-md flex items-center justify-center gap-2 hover:bg-surface-bright transition-all shadow-md relative"
-        >
-          <Icon name="forum" className="text-[20px]" />
-          <span>Connect with Musab Ali on WhatsApp</span>
-        </a>
+        <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+          Protecting Land Capital Through Unwavering Legal Rigor
+        </h2>
       </div>
     </section>
   );

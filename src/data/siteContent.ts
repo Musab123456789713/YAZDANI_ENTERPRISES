@@ -15,8 +15,6 @@ export const IMAGES = {
   logo: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCiBfjPSqufLdobT2zACdXule85TueUBBmzLZQFNeljvWEU8FW8Xl0-eYRdsJLmV2cRVuFWvyIDuBdK3DOZ8ixrkk392-Slo4jRDBlzjmC77On7K0uW8h4TAxHlMsGWPQS4cBm-CCg__VX9hzlr-TvedvtREozZeltInWodI4whJ4VwiOk6H9kQdsSHtA19B_UaTu7guTYlDZy7WobdLonaXQVPG6DnGYkFnKbsrCKgJg1a1dg72py6-A',
   footerLogo:
     'https://lh3.googleusercontent.com/aida-public/AB6AXuAt0if5WG286707BkV5c_-LHt2rPefH4MeU9TvKIuPqGibPnkkn2-xhsa-aSuHOxfq2EInIH26IX3_vQh1Odq0twGQ1S9j6lnaU5bb870IBjxvCQ-uIWDcjg48HmulLyF5T8HVX9xCb9KJPLYaA_GRilNQdZjKrKQDQCFXNnVDVf47A4A4fJrtIk0bSUTo20CBn1U0IGkdEwJoFj-YOxhL4TaIcUAjZ7HhX-8WXdB_21ru4MV3iyg6LxA',
-  founder:
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuCiBfjPSqufLdobT2zACdXule85TueUBBmzLZQFNeljvWEU8FW8Xl0-eYRdsJLmV2cRVuFWvyIDuBdK3DOZ8ixrkk392-Slo4jRDBlzjmC77On7K0uW8h4TAxHlMsGWPQS4cBm-CCg__VX9hzlr-TvedvtREozZeltInWodI4whJ4VwiOk6H9kQdsSHtA19B_UaTu7guTYlDZy7WobdLonaXQVPG6DnGYkFnKbsrCKgJg1a1dg72py6-A',
 };
 
 export const TRUST_ITEMS = [
@@ -24,13 +22,6 @@ export const TRUST_ITEMS = [
   { icon: 'shield', title: 'Trusted Deals', subtitle: 'Direct Transfer Protocol' },
   { icon: 'explore', title: 'Prime Locations', subtitle: 'High-ROI Growth Belts' },
   { icon: 'support_agent', title: 'Dedicated Support', subtitle: 'Site Visits on WhatsApp' },
-];
-
-export const STATS = [
-  { value: '1,200+', label: 'Verified Plots Sold', note: 'DHA, BTK & SCHEME 33' },
-  { value: 'PKR 14B+', label: 'Transacted Value', note: 'ESTATE PORTFOLIO' },
-  { value: '15+', label: 'Master Societies', note: 'GOVT & CAT-A APPROVED' },
-  { value: '25+ Yrs', label: 'Legal Scrutiny', note: 'ZERO DISPUTE RECORD' },
 ];
 
 export type PlotFilter = 'compact' | 'commercial' | 'corner';
@@ -128,21 +119,6 @@ export const SOCIETIES = [
   { icon: 'location_city', name: 'Bahria Town Karachi (BTK)', detail: 'M-9 Highway • 340+ Plots' },
   { icon: 'account_balance', name: 'DHA City Karachi (DCK)', detail: 'Sector 1-17 • 210+ Plots' },
   { icon: 'map', name: 'Scheme 33 & Cantt Belts', detail: 'Saadi Town, ASF & Lawyers • 150+ Plots' },
-];
-
-export const LEGAL_PILLARS = [
-  {
-    title: 'Physical Plot Demarcation Guarantee',
-    description: 'Every plot is physically verified with survey pegs on ground before any advance.',
-  },
-  {
-    title: 'Complete Sub-Registrar & Transfer Desk',
-    description: 'Full legal dossier management from society NDC to sub-registrar registry clearance.',
-  },
-  {
-    title: 'On-Ground Site Visits with Land Advisors',
-    description: 'Private chauffeured society tours directly arranged for overseas buyers and families.',
-  },
 ];
 
 export const SOCIETY_OPTIONS = [

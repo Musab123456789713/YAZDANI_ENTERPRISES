@@ -4,7 +4,7 @@ import SiteHeader from '@/components/layout/SiteHeader';
 import FeaturedPlots from '@/components/home/FeaturedPlots';
 import HeroSection from '@/components/home/HeroSection';
 import { LegalAdvisory, SocietiesList, TourCta } from '@/components/home/SocietiesAndLegal';
-import { StatsGrid, TrustIndicators } from '@/components/home/TrustAndStats';
+import { TrustIndicators } from '@/components/home/TrustAndStats';
 
 function App() {
   return (
@@ -13,7 +13,6 @@ function App() {
       <main className="flex flex-col relative w-full pt-16 bg-surface">
         <HeroSection />
         <TrustIndicators />
-        <StatsGrid />
         <FeaturedPlots />
         <SocietiesList />
         <LegalAdvisory />
