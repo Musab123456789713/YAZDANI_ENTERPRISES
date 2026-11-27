@@ -15,7 +15,7 @@ interface PlotCardProps {
 
 export default function PlotCard({ listing, onOpenDetails }: PlotCardProps) {
   return (
-    <article className="group w-full rounded-xl bg-surface-container-low overflow-hidden shadow-lg flex flex-col transition-transform duration-300 hover:-translate-y-1">
+    <article className="group flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface-container-low shadow-lg transition-transform duration-300 hover:-translate-y-1">
       <div className="relative w-full h-48 bg-surface-container overflow-hidden">
         <div
           className="w-full h-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
@@ -35,7 +35,7 @@ export default function PlotCard({ listing, onOpenDetails }: PlotCardProps) {
         </div>
       </div>
 
-      <div className="p-space-md flex flex-col gap-space-xs">
+      <div className="flex flex-1 flex-col gap-space-xs p-space-md">
         <h3 className="font-title-lg text-title-lg text-on-surface font-semibold">{listing.title}</h3>
         <div className="flex flex-wrap items-center gap-x-space-sm gap-y-1 text-on-surface-variant font-body-sm text-body-sm">
           <span className="flex items-center gap-1">
@@ -51,7 +51,7 @@ export default function PlotCard({ listing, onOpenDetails }: PlotCardProps) {
           <span className="text-primary font-semibold">{listing.highlight}</span>
         </div>
 
-        <div className="mt-space-xs pt-space-xs flex items-center justify-between gap-space-sm">
+        <div className="mt-auto pt-space-xs flex items-center justify-between gap-space-sm">
           <div className="flex flex-col">
             <span className="font-label-kicker text-label-kicker text-outline uppercase">DEMAND ASKING</span>
             <span className="font-title-lg text-title-lg text-primary font-bold">{listing.price}</span>
