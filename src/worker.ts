@@ -632,10 +632,10 @@ async function startGoogleAuth(request: WorkerRequest, env: Env) {
   const clientId = env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId) {
-    return json({ error: 'Google OAuth is not configured. Set GOOGLE_CLIENT_ID.' }, 500);
+    return json({ error: 'GOOGLE_CLIENT_ID is not configured' }, 500);
   }
   if (!clientSecret) {
-    return json({ error: 'Google OAuth is not configured. Set GOOGLE_CLIENT_SECRET.' }, 500);
+    return json({ error: 'GOOGLE_CLIENT_SECRET is not configured' }, 500);
   }
 
   const state = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
@@ -791,10 +791,10 @@ async function handleAuth(request: WorkerRequest, env: Env, pathname: string) {
   if (pathname === '/api/auth/login') {
     return request.method === 'POST' ? login(request, env) : methodNotAllowed();
   }
-  if (pathname === '/api/auth/google') {
+  if (pathname === '/api/auth/google' || pathname === '/api/auth/google/') {
     return request.method === 'GET' ? startGoogleAuth(request, env) : methodNotAllowed();
   }
-  if (pathname === '/api/auth/google/callback') {
+  if (pathname === '/api/auth/google/callback' || pathname === '/api/auth/google/callback/') {
     return request.method === 'GET' ? googleCallback(request, env) : methodNotAllowed();
   }
   if (pathname === '/api/auth/logout') {
@@ -824,6 +824,17 @@ export default {
   async fetch(request: WorkerRequest, env: Env) {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
+
+    // Google OAuth must be matched before any asset/SPA fallback. Trailing
+    // slashes are normalized above, but keep the explicit variants as a guard.
+    if (
+      pathname === '/api/auth/google' ||
+      pathname === '/api/auth/google/' ||
+      pathname === '/api/auth/google/callback' ||
+      pathname === '/api/auth/google/callback/'
+    ) {
+      return handleAuth(request, env, pathname);
+    }
 
     if (!pathname.startsWith('/api/')) {
       return serveAssets(request, env);

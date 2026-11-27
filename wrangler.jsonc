@@ -6,7 +6,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Let the Worker handle /api/* first; otherwise the SPA fallback can serve
+    // index.html for /api/auth/google and /api/auth/google/callback.
+    "run_worker_first": true
   },
   "d1_databases": [
     {
