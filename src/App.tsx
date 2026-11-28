@@ -7,6 +7,7 @@ import { LegalAdvisory, SocietiesList, TourCta } from '@/components/home/Societi
 import { TrustIndicators } from '@/components/home/TrustAndStats';
 import AdminDashboard from '@/components/auth/AdminDashboard';
 import AuthPage from '@/components/auth/AuthPage';
+import ResetPasswordPage from '@/components/auth/ResetPasswordPage';
 
 function PublicSite() {
   return (
@@ -36,6 +37,10 @@ function App() {
     pathname === '/admin/register'
   ) {
     return <AuthPage />;
+  }
+
+  if (pathname === '/reset-password' || pathname === '/admin/reset-password') {
+    return <ResetPasswordPage />;
   }
 
   if (pathname === '/admin') {

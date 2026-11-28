@@ -6,6 +6,8 @@ interface Env {
   SESSION_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  RESEND_API_KEY?: string;
+  FROM_EMAIL?: string;
 }
 
 interface AuthUser {
@@ -77,6 +79,9 @@ const SESSION_COOKIE = 'yazdani_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const OAUTH_STATE_COOKIE = 'yazdani_oauth_state';
 const OAUTH_STATE_TTL_SECONDS = 10 * 60;
+const PASSWORD_RESET_TTL_MINUTES = 30;
+const FORGOT_PASSWORD_MESSAGE =
+  'If an account with that email exists, a password reset link has been sent.';
 const PBKDF2_ITERATIONS = 120_000;
 
 const encoder = new TextEncoder();
@@ -231,6 +236,20 @@ async function hashPassword(password: string, salt: Uint8Array): Promise<string>
     256
   );
   return toHex(new Uint8Array(bits));
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value));
+  return toHex(new Uint8Array(digest));
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 async function hmacKey(secret: string) {
@@ -624,6 +643,135 @@ async function me(request: WorkerRequest, env: Env) {
   return json({ user: auth.user });
 }
 
+function forgotPasswordResponse() {
+  return json({ ok: true, message: FORGOT_PASSWORD_MESSAGE });
+}
+
+async function forgotPassword(request: WorkerRequest, env: Env) {
+  const body = await readJsonBody(request);
+  const email = normalizeEmail(stringField(body ?? {}, 'email'));
+
+  // Always return the same response so callers cannot probe registered emails.
+  if (!env.DB || !isValidEmail(email)) {
+    return forgotPasswordResponse();
+  }
+
+  const apiKey = env.RESEND_API_KEY?.trim();
+  try {
+    const user = await env.DB.prepare(
+      'SELECT id, full_name, email, password_hash FROM USERS WHERE email = ? AND is_active = 1'
+    )
+      .bind(email)
+      .first<{ id: number; full_name: string; email: string; password_hash: string }>();
+
+    // Google-only accounts have no local password to reset.
+    if (user && user.password_hash) {
+      const rawToken = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+      const tokenHash = await sha256Hex(rawToken);
+      await env.DB.prepare(
+        `INSERT INTO PASSWORD_RESET_TOKENS (user_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+${PASSWORD_RESET_TTL_MINUTES} minutes'))`
+      )
+        .bind(user.id, tokenHash)
+        .run();
+
+      if (apiKey) {
+        const resetUrl = `${new URL(request.url).origin}/reset-password?token=${encodeURIComponent(rawToken)}`;
+        const from = env.FROM_EMAIL?.trim() || 'onboarding@resend.dev';
+        const safeName = escapeHtml(user.full_name);
+        const safeUrl = escapeHtml(resetUrl);
+
+        try {
+          await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              from,
+              to: [user.email],
+              subject: 'Reset your Yazdani Enterprises password',
+              html: `<div style="background:#0B0B0B;padding:32px;font-family:Arial,sans-serif;color:#F5F1E8;">
+                <p style="color:#D4AF37;font-size:12px;letter-spacing:2px;text-transform:uppercase;">YAZDANI ENTERPRISES</p>
+                <h1 style="font-size:24px;margin:16px 0;">Reset your password</h1>
+                <p style="color:#B9B0A0;font-size:14px;line-height:22px;">Hello ${safeName}, we received a request to reset your account password.</p>
+                <p style="margin:24px 0;"><a href="${safeUrl}" style="background:#D4AF37;color:#2A2100;padding:12px 20px;text-decoration:none;font-weight:bold;">RESET PASSWORD</a></p>
+                <p style="color:#B9B0A0;font-size:13px;line-height:20px;">This link expires in ${PASSWORD_RESET_TTL_MINUTES} minutes. If you did not request it, you can ignore this email.</p>
+                <p style="color:#7E7668;font-size:11px;word-break:break-all;">${safeUrl}</p>
+              </div>`,
+              text: `Hello ${user.full_name},\n\nReset your Yazdani Enterprises password within ${PASSWORD_RESET_TTL_MINUTES} minutes:\n${resetUrl}\n\nIf you did not request this, you can ignore this email.\n`,
+            }),
+          });
+        } catch {
+          // Delivery failures must not reveal whether the account exists.
+        }
+      }
+    }
+  } catch {
+    // Return the generic response even if the database is unavailable.
+  }
+
+  return forgotPasswordResponse();
+}
+
+async function resetPassword(request: WorkerRequest, env: Env) {
+  if (!env.DB) {
+    return json({ error: 'Database binding is not configured' }, 503);
+  }
+
+  const body = await readJsonBody(request);
+  if (!body) {
+    return json({ error: 'Invalid request body' }, 400);
+  }
+
+  const token = stringField(body, 'token').trim();
+  const password = stringField(body, 'password');
+  const confirmPassword = stringField(body, 'confirmPassword');
+
+  if (!token) {
+    return json({ error: 'This password reset link is invalid.' }, 400);
+  }
+  if (password.length < 8) {
+    return json({ error: 'Use a password of at least 8 characters.' }, 400);
+  }
+  if (password !== confirmPassword) {
+    return json({ error: 'Passwords do not match.' }, 400);
+  }
+
+  const tokenHash = await sha256Hex(token);
+  let record: { id: number; user_id: number } | null;
+  try {
+    record = await env.DB.prepare(
+      'SELECT id, user_id FROM PASSWORD_RESET_TOKENS WHERE token_hash = ? AND used = 0 AND expires_at > datetime(\'now\')'
+    )
+      .bind(tokenHash)
+      .first<{ id: number; user_id: number }>();
+  } catch {
+    return json({ error: 'Unable to verify the reset link.' }, 500);
+  }
+  if (!record) {
+    return json({ error: 'This password reset link is invalid or has expired.' }, 400);
+  }
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const passwordHash = await hashPassword(password, salt);
+  try {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE USERS SET password_hash = ?, salt = ?, updated_at = datetime('now') WHERE id = ?").bind(
+        passwordHash,
+        toHex(salt),
+        record.user_id
+      ),
+      env.DB.prepare('UPDATE PASSWORD_RESET_TOKENS SET used = 1 WHERE id = ?').bind(record.id),
+      env.DB.prepare('UPDATE PASSWORD_RESET_TOKENS SET used = 1 WHERE user_id = ? AND used = 0 AND id <> ?').bind(
+        record.user_id,
+        record.id
+      ),
+    ]);
+  } catch {
+    return json({ error: 'Unable to reset your password.' }, 500);
+  }
+
+  return json({ ok: true, message: 'Your password has been reset. You can now sign in.' });
+}
+
 function googleRedirectUri(request: WorkerRequest): string {
   return `${new URL(request.url).origin}/api/auth/google/callback`;
 }
@@ -796,6 +944,12 @@ async function handleAuth(request: WorkerRequest, env: Env, pathname: string) {
   }
   if (pathname === '/api/auth/google/callback' || pathname === '/api/auth/google/callback/') {
     return request.method === 'GET' ? googleCallback(request, env) : methodNotAllowed();
+  }
+  if (pathname === '/api/auth/forgot-password') {
+    return request.method === 'POST' ? forgotPassword(request, env) : methodNotAllowed();
+  }
+  if (pathname === '/api/auth/reset-password') {
+    return request.method === 'POST' ? resetPassword(request, env) : methodNotAllowed();
   }
   if (pathname === '/api/auth/logout') {
     if (request.method !== 'POST') return methodNotAllowed();

@@ -24,5 +24,8 @@
     // Google OAuth is configured with secrets, not plain vars:
     //   wrangler secret put GOOGLE_CLIENT_ID
     //   wrangler secret put GOOGLE_CLIENT_SECRET
+    // Password reset email via Resend (secrets):
+    //   wrangler secret put RESEND_API_KEY
+    // Optional plain var: FROM_EMAIL (defaults to onboarding@resend.dev)
   }
 }

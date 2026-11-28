@@ -57,6 +57,22 @@ export function signUp(fullName: string, email: string, password: string) {
   });
 }
 
+export function requestPasswordReset(email: string) {
+  return request<{ ok: boolean; message: string }>('/api/auth/forgot-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPassword(token: string, password: string, confirmPassword: string) {
+  return request<{ ok: boolean; message: string }>('/api/auth/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, password, confirmPassword }),
+  });
+}
+
 export function signOut() {
   return request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
 }
