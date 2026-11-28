@@ -82,7 +82,10 @@ const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 const PASSWORD_RESET_TTL_MINUTES = 30;
 const FORGOT_PASSWORD_MESSAGE =
   'If an account with that email exists, a password reset link has been sent.';
-const PBKDF2_ITERATIONS = 120_000;
+// Cloudflare Workers' Web Crypto API caps PBKDF2 at 100,000 iterations.
+// Stored hashes carry no iteration metadata, so hashing (register /
+// reset-password) and verification must all use this same capped value.
+const PBKDF2_ITERATIONS = 100_000;
 
 // Matches migrations/0001_create_users.sql exactly so later migrations can
 // still add their columns to a database initialized by this guard.
