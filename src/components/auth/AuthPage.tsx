@@ -208,7 +208,7 @@ export default function AuthPage() {
               )}
             </button>
 
-            <GoogleButton />
+            {isSignIn ? <GoogleButton /> : null}
           </form>
 
           {isSignIn ? (
