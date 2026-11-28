@@ -84,6 +84,20 @@ const FORGOT_PASSWORD_MESSAGE =
   'If an account with that email exists, a password reset link has been sent.';
 const PBKDF2_ITERATIONS = 120_000;
 
+// Matches migrations/0001_create_users.sql exactly so later migrations can
+// still add their columns to a database initialized by this guard.
+const USERS_TABLE_DDL = `CREATE TABLE IF NOT EXISTS USERS (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'admin',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`;
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -92,6 +106,24 @@ function json(data: unknown, status = 200, headers: Record<string, string> = {})
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
   });
+}
+
+function errorMessage(caught: unknown): string {
+  if (caught instanceof Error) return caught.message.trim();
+  if (typeof caught === 'string') return caught.trim();
+  if (caught && typeof caught === 'object' && 'message' in caught && typeof caught.message === 'string') {
+    return caught.message.trim();
+  }
+  return '';
+}
+
+function withDetail(message: string, caught?: unknown): string {
+  const detail = errorMessage(caught);
+  return detail ? `${message} ${detail}` : message;
+}
+
+function isDuplicateEmailError(caught: unknown): boolean {
+  return /UNIQUE constraint failed|CONSTRAINT_UNIQUE|duplicate key/i.test(errorMessage(caught));
 }
 
 function methodNotAllowed() {
@@ -518,15 +550,15 @@ async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
 async function register(request: WorkerRequest, env: Env) {
   const secret = getSessionSecret(env);
   if (!secret) {
-    return json({ error: 'Session secret is not configured' }, 500);
+    return json({ error: 'Session secret is not configured.' }, 500);
   }
   if (!env.DB) {
-    return json({ error: 'Database binding is not configured' }, 503);
+    return json({ error: 'Database binding (DB) is not configured.' }, 500);
   }
 
   const body = await readJsonBody(request);
   if (!body) {
-    return json({ error: 'Invalid request body' }, 400);
+    return json({ error: 'Invalid request body. Send a JSON object with your details.' }, 400);
   }
 
   const fullName = stringField(body, 'full_name').trim();
@@ -537,48 +569,95 @@ async function register(request: WorkerRequest, env: Env) {
     return json({ error: 'Enter a name, a valid email, and a password of at least 8 characters.' }, 400);
   }
 
+  const db = env.DB;
+
+  // Make sure the base schema exists before querying it. Safe once migrations
+  // have run; if it fails, report the real error instead of crashing.
+  try {
+    await db.prepare(USERS_TABLE_DDL).run();
+  } catch (caught) {
+    return json(
+      {
+        error: withDetail(
+          'The USERS table could not be created or verified. Apply the database migrations first.',
+          caught
+        ),
+      },
+      500
+    );
+  }
+
   let userCount: number;
   try {
-    const countRow = await env.DB.prepare('SELECT COUNT(*) AS count FROM USERS').first<{ count: number }>();
+    const countRow = await db.prepare('SELECT COUNT(*) AS count FROM USERS').first<{ count: number }>();
     userCount = Number(countRow?.count ?? 0);
-  } catch {
-    return json({ error: 'Unable to check accounts. Apply the database migrations first.' }, 500);
+  } catch (caught) {
+    return json(
+      { error: withDetail('Unable to check accounts. Apply the database migrations first.', caught) },
+      500
+    );
+  }
+  if (!Number.isFinite(userCount)) {
+    return json({ error: 'Unable to read the account count from the USERS table.' }, 500);
   }
 
   try {
-    const existing = await env.DB.prepare('SELECT id FROM USERS WHERE email = ?').bind(email).first<{ id: number }>();
+    const existing = await db.prepare('SELECT id FROM USERS WHERE email = ?').bind(email).first<{ id: number }>();
     if (existing) {
       return json({ error: 'An account with this email already exists.' }, 409);
     }
-  } catch {
-    return json({ error: 'Unable to check email availability.' }, 500);
+  } catch (caught) {
+    return json({ error: withDetail('Unable to check email availability.', caught) }, 500);
   }
 
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const passwordHash = await hashPassword(password, salt);
+  let passwordHash: string;
+  try {
+    passwordHash = await hashPassword(password, salt);
+  } catch (caught) {
+    return json({ error: withDetail('Unable to secure your password. Please try again.', caught) }, 500);
+  }
+
   const now = new Date().toISOString();
   const role = userCount === 0 ? 'admin' : 'editor';
 
   let insertedId: number;
   try {
-    const result = await env.DB.prepare(
+    const result = await db.prepare(
       'INSERT INTO USERS (full_name, email, password_hash, salt, role, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
     )
       .bind(fullName, email, passwordHash, toHex(salt), role, now, now)
       .run();
     insertedId = Number(result.meta.last_row_id);
-  } catch {
-    return json({ error: 'Unable to create account.' }, 500);
+  } catch (caught) {
+    if (isDuplicateEmailError(caught)) {
+      return json({ error: 'An account with this email already exists.' }, 409);
+    }
+    return json({ error: withDetail('Unable to create the account.', caught) }, 500);
   }
 
-  const user = await env.DB.prepare('SELECT id, full_name, email, role FROM USERS WHERE id = ?')
-    .bind(insertedId)
-    .first<AuthUser>();
+  let user: AuthUser | null = null;
+  try {
+    user = await db.prepare('SELECT id, full_name, email, role FROM USERS WHERE id = ?')
+      .bind(insertedId)
+      .first<AuthUser>();
+  } catch (caught) {
+    return json({ error: withDetail('The account was created but could not be loaded.', caught) }, 500);
+  }
   if (!user) {
-    return json({ error: 'Unable to load the newly created account.' }, 500);
+    return json({ error: 'The account was created but could not be loaded.' }, 500);
   }
 
-  const token = await createSessionToken(user, secret);
+  let token: string;
+  try {
+    token = await createSessionToken(user, secret);
+  } catch (caught) {
+    return json(
+      { error: withDetail('The account was created but the session could not be started.', caught) },
+      500
+    );
+  }
+
   return json({ user }, 200, { 'Set-Cookie': sessionCookie(token) });
 }
 
@@ -979,54 +1058,55 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
-    // Google OAuth must be matched before any asset/SPA fallback. Trailing
-    // slashes are normalized above, but keep the explicit variants as a guard.
-    if (
-      pathname === '/api/auth/google' ||
-      pathname === '/api/auth/google/' ||
-      pathname === '/api/auth/google/callback' ||
-      pathname === '/api/auth/google/callback/'
-    ) {
-      return handleAuth(request, env, pathname);
-    }
-
     if (!pathname.startsWith('/api/')) {
       return serveAssets(request, env);
     }
 
-    if (pathname.startsWith('/api/auth/')) {
-      return handleAuth(request, env, pathname);
-    }
+    try {
+      // Google OAuth must be matched before any asset/SPA fallback. Trailing
+      // slashes are normalized above, but keep the explicit variants as a guard.
+      if (
+        pathname === '/api/auth/google' ||
+        pathname === '/api/auth/google/' ||
+        pathname === '/api/auth/google/callback' ||
+        pathname === '/api/auth/google/callback/'
+      ) {
+        return handleAuth(request, env, pathname);
+      }
 
-    if (pathname.startsWith('/api/admin/')) {
-      return handleAdmin(request, env, pathname);
-    }
+      if (pathname.startsWith('/api/auth/')) {
+        return handleAuth(request, env, pathname);
+      }
 
-    if (pathname === '/api/health') {
+      if (pathname.startsWith('/api/admin/')) {
+        return handleAdmin(request, env, pathname);
+      }
+
+      if (pathname === '/api/health') {
+        if (request.method !== 'GET') {
+          return methodNotAllowed();
+        }
+        return json({ ok: true, dbConnected: Boolean(env.DB) });
+      }
+
+      const table = API_TABLES[pathname];
+      if (!table) {
+        return json({ error: 'Not found' }, 404);
+      }
+
       if (request.method !== 'GET') {
         return methodNotAllowed();
       }
-      return json({ ok: true, dbConnected: Boolean(env.DB) });
-    }
 
-    const table = API_TABLES[pathname];
-    if (!table) {
-      return json({ error: 'Not found' }, 404);
-    }
+      if (!env.DB) {
+        return json({ error: 'Database binding is not configured.' }, 500);
+      }
 
-    if (request.method !== 'GET') {
-      return methodNotAllowed();
-    }
-
-    if (!env.DB) {
-      return json({ error: 'Database binding is not configured' }, 503);
-    }
-
-    try {
       const { results } = await env.DB.prepare(`SELECT * FROM ${table}`).all();
       return json(results);
-    } catch {
-      return json({ error: 'Database query failed' }, 500);
+    } catch (caught) {
+      // API callers must always receive JSON, never an HTML error page.
+      return json({ error: withDetail('The server could not complete this request.', caught) }, 500);
     }
   },
 };

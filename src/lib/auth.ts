@@ -28,14 +28,34 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error('Unable to reach the server. Please try again.');
   }
 
-  const data: unknown = await response.json().catch(() => null);
+  const text = await response.text().catch(() => '');
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // Non-JSON bodies are reported with their raw text below.
+  }
 
   if (!response.ok) {
-    const message =
-      data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
-        ? data.error
-        : 'Something went wrong. Please try again.';
-    throw new Error(message);
+    if (
+      data &&
+      typeof data === 'object' &&
+      'error' in data &&
+      typeof data.error === 'string' &&
+      data.error.trim()
+    ) {
+      throw new Error(data.error.trim());
+    }
+    const snippet = text.trim().replace(/\s+/g, ' ').slice(0, 200);
+    throw new Error(
+      snippet
+        ? `Request failed (${response.status}): ${snippet}`
+        : `Request failed (${response.status} ${response.statusText}).`
+    );
+  }
+
+  if (!data) {
+    throw new Error('The server returned an empty or invalid response. Please try again.');
   }
 
   return data as T;

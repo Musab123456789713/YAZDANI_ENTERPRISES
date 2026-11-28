@@ -91,7 +91,8 @@ export default function AuthPage() {
       }
       window.location.replace('/admin');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Unable to continue. Please try again.');
+      const fallback = tab === 'signin' ? 'Unable to sign in. Please try again.' : 'Unable to create your account. Please try again.';
+      setError(caught instanceof Error && caught.message ? caught.message : fallback);
       setLoading(false);
     }
   }
