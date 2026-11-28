@@ -51,14 +51,10 @@ export default function HeroSection({ demand, onDemandChange }: HeroSectionProps
         </p>
 
         <div className="relative z-20 mt-space-lg w-full rounded-2xl border border-[#D4AF37]/25 bg-[#141414]/95 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_32px_rgba(212,175,55,0.06)] backdrop-blur-xl sm:p-5">
-          <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
+          <div className="flex items-center border-b border-white/[0.07] pb-3">
             <span className="flex min-w-0 items-center gap-2 font-label-kicker text-[11px] uppercase tracking-[0.2em] text-[#E5C158]">
               <Icon name="tune" className="shrink-0 text-[16px] text-[#D4AF37]" />
-              <span className="truncate">Society Quick Finder</span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/[0.08] px-2.5 py-1 font-label-kicker text-[9px] uppercase tracking-[0.16em] text-[#C9B98F]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.9)] animate-pulse" />
-              Active Inventory
+              Society Quick Finder
             </span>
           </div>
 
@@ -122,11 +118,10 @@ export default function HeroSection({ demand, onDemandChange }: HeroSectionProps
               href={whatsappLink(searchMessage)}
               target="_blank"
               rel="noreferrer"
-              className="group relative mt-1 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-b from-[#E8C766] via-[#D4AF37] to-[#B08D24] font-label-md text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] shadow-[0_10px_30px_rgba(212,175,55,0.28),inset_0_1px_0_rgba(255,255,255,0.4)] transition-all duration-200 hover:brightness-110 active:scale-[0.985] active:shadow-[0_4px_14px_rgba(212,175,55,0.22)]"
+              className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5C158]/40 bg-[#D4AF37] font-label-md text-[12px] font-bold uppercase tracking-[0.16em] text-[#0B0B0C] transition-colors duration-200 hover:bg-[#C9A32E] active:scale-[0.985] active:bg-[#B89124]"
             >
-              <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/25 transition-transform duration-500 group-hover:translate-x-[420%]" />
-              <Icon name="search" className="relative text-[20px]" />
-              <span className="relative">Search Verified Plots</span>
+              <Icon name="search" className="text-[20px]" />
+              <span>Search Verified Plots</span>
             </a>
           </div>
         </div>
