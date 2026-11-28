@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import UsersAccessPanel from '@/components/auth/UsersAccessPanel';
 import Icon from '@/components/ui/Icon';
-import { getAuthenticatedUser, signOut, type AuthUser } from '@/lib/auth';
+import { signOut, type AuthUser } from '@/lib/auth';
 
 const MANAGEMENT_SECTIONS = [
   {
@@ -21,36 +21,8 @@ const MANAGEMENT_SECTIONS = [
   },
 ];
 
-export default function AdminDashboard() {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [error, setError] = useState('');
+export default function AdminDashboard({ user }: { user: AuthUser }) {
   const [loggingOut, setLoggingOut] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    getAuthenticatedUser()
-      .then((response) => {
-        if (!active) return;
-        setUser(response.user);
-        setChecking(false);
-      })
-      .catch((caught: unknown) => {
-        if (!active) return;
-        const message = caught instanceof Error ? caught.message : '';
-        if (message === 'Unauthorized') {
-          window.location.replace('/admin/login');
-          return;
-        }
-        setError(message || 'Unable to load your session.');
-        setChecking(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -59,32 +31,7 @@ export default function AdminDashboard() {
     } catch {
       // Clear the client session regardless so the user is never stuck.
     }
-    window.location.replace('/admin/login');
-  }
-
-  if (checking) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#0B0B0B] text-[#C9B98F]">
-        <span className="h-8 w-8 animate-spin rounded-full border-2 border-[#D4AF37]/25 border-t-[#E5C158]" />
-        <p className="font-label-md text-[12px] uppercase tracking-[0.18em]">Verifying session…</p>
-      </div>
-    );
-  }
-
-  if (error || !user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0B0B0B] px-4 text-center text-[#F5F1E8]">
-        <Icon name="lock" className="text-[40px] text-[#E5C158]" />
-        <h1 className="font-headline-sm text-[24px] font-semibold">Admin access unavailable</h1>
-        <p className="font-body-sm text-[14px] text-[#B9B0A0]">{error || 'Please sign in again.'}</p>
-        <a
-          href="/admin/login"
-          className="mt-2 rounded-lg bg-[#D4AF37] px-5 py-3 font-label-md text-[12px] font-bold uppercase tracking-[0.08em] text-[#2A2100] hover:bg-[#E5C158]"
-        >
-          Back to Sign In
-        </a>
-      </div>
-    );
+    window.location.replace('/login');
   }
 
   return (
@@ -150,16 +97,7 @@ export default function AdminDashboard() {
           </div>
         </section>
 
-        {user.role === 'admin' ? (
-          <UsersAccessPanel currentUserId={user.id} />
-        ) : (
-          <section className="mt-6 rounded-2xl border border-[#D4AF37]/20 bg-[#141414] p-6">
-            <h2 className="font-title-md text-[16px] font-semibold text-[#F5F1E8]">Users &amp; Access</h2>
-            <p className="mt-2 font-body-sm text-[13px] text-[#B9B0A0]">
-              Admin access is required to manage users and roles.
-            </p>
-          </section>
-        )}
+        <UsersAccessPanel currentUserId={user.id} />
 
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           {MANAGEMENT_SECTIONS.map((section) => (

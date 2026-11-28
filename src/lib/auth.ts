@@ -1,15 +1,17 @@
+export type UserRole = 'admin' | 'user';
+
 export interface AuthUser {
   id: number;
   full_name: string;
   email: string;
-  role: string;
+  role: UserRole;
 }
 
 export interface ManagedUser {
   id: number;
   full_name: string;
   email: string;
-  role: string;
+  role: UserRole;
   is_active: number;
   created_at: string;
   updated_at: string;
@@ -105,7 +107,7 @@ export function getAdminUsers() {
   return request<ManagedUser[]>('/api/admin/users');
 }
 
-export function updateAdminUser(id: number, changes: { role?: 'admin' | 'editor'; is_active?: 0 | 1 }) {
+export function updateAdminUser(id: number, changes: { role?: UserRole; is_active?: 0 | 1 }) {
   return request<ManagedUser>(`/api/admin/users/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

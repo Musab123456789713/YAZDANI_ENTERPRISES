@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/ui/Icon';
-import { deleteAdminUser, getAdminUsers, updateAdminUser, type ManagedUser } from '@/lib/auth';
+import { deleteAdminUser, getAdminUsers, updateAdminUser, type ManagedUser, type UserRole } from '@/lib/auth';
 
 type Feedback = { tone: 'success' | 'error'; message: string };
 
@@ -63,13 +63,13 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
     }
   }
 
-  async function handleRoleChange(user: ManagedUser, role: 'admin' | 'editor') {
+  async function handleRoleChange(user: ManagedUser, role: UserRole) {
     await withBusy(user.id, async () => {
       const updated = await updateAdminUser(user.id, { role });
       setUsers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setFeedback({
         tone: 'success',
-        message: `${updated.full_name} is now ${updated.role === 'admin' ? 'an Admin' : 'an Editor'}.`,
+        message: `${updated.full_name} is now ${updated.role === 'admin' ? 'an Admin' : 'a User'}.`,
       });
     });
   }
@@ -171,7 +171,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
                           : 'border-[#C9B98F]/25 bg-[#C9B98F]/10 text-[#C9B98F]'
                       }`}
                     >
-                      {user.role === 'admin' ? 'Admin' : 'Editor'}
+                      {user.role === 'admin' ? 'Admin' : 'User'}
                     </span>
                     <span
                       className={`rounded-full border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
@@ -193,13 +193,13 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
                   </label>
                   <select
                     id={`role-${user.id}`}
-                    value={user.role === 'admin' ? 'admin' : 'editor'}
+                    value={user.role}
                     disabled={isBusy || isLastActiveAdmin}
-                    onChange={(event) => void handleRoleChange(user, event.target.value as 'admin' | 'editor')}
+                    onChange={(event) => void handleRoleChange(user, event.target.value as UserRole)}
                     className="h-9 rounded-lg border border-[#D4AF37]/25 bg-[#141414] px-2 font-label-md text-[12px] text-[#F5F1E8] outline-none focus:border-[#E5C158] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <option value="admin">Admin</option>
-                    <option value="editor">Editor</option>
+                    <option value="user">User</option>
                   </select>
                   <button
                     type="button"

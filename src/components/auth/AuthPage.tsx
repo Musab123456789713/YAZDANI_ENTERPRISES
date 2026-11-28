@@ -84,12 +84,11 @@ export default function AuthPage() {
 
     setLoading(true);
     try {
-      if (tab === 'signin') {
-        await signIn(email.trim(), password);
-      } else {
-        await signUp(fullName.trim(), email.trim(), password);
-      }
-      window.location.replace('/admin');
+      const response =
+        tab === 'signin'
+          ? await signIn(email.trim(), password)
+          : await signUp(fullName.trim(), email.trim(), password);
+      window.location.replace(response.user.role === 'admin' ? '/admin' : '/');
     } catch (caught) {
       const fallback = tab === 'signin' ? 'Unable to sign in. Please try again.' : 'Unable to create your account. Please try again.';
       setError(caught instanceof Error && caught.message ? caught.message : fallback);

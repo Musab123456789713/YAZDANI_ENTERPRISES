@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import SiteFooter from '@/components/layout/SiteFooter';
 import BottomNav from '@/components/layout/BottomNav';
 import SiteHeader from '@/components/layout/SiteHeader';
@@ -8,6 +9,43 @@ import { TrustIndicators } from '@/components/home/TrustAndStats';
 import AdminDashboard from '@/components/auth/AdminDashboard';
 import AuthPage from '@/components/auth/AuthPage';
 import ResetPasswordPage from '@/components/auth/ResetPasswordPage';
+import { getAuthenticatedUser, type AuthUser } from '@/lib/auth';
+
+function AdminRoute() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    getAuthenticatedUser()
+      .then((response) => {
+        if (!active) return;
+        if (response.user.role !== 'admin') {
+          window.location.replace('/');
+          return;
+        }
+        setUser(response.user);
+      })
+      .catch(() => {
+        if (active) window.location.replace('/login');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#0B0B0B] text-[#C9B98F]">
+        <span className="h-8 w-8 animate-spin rounded-full border-2 border-[#D4AF37]/25 border-t-[#E5C158]" />
+        <p className="font-label-md text-[12px] uppercase tracking-[0.18em]">Verifying session…</p>
+      </div>
+    );
+  }
+
+  return <AdminDashboard user={user} />;
+}
 
 function PublicSite() {
   return (
@@ -44,7 +82,7 @@ function App() {
   }
 
   if (pathname === '/admin') {
-    return <AdminDashboard />;
+    return <AdminRoute />;
   }
 
   return <PublicSite />;

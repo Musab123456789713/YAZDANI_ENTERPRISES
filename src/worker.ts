@@ -10,11 +10,13 @@ interface Env {
   FROM_EMAIL?: string;
 }
 
+type UserRole = 'admin' | 'user';
+
 interface AuthUser {
   id: number;
   full_name: string;
   email: string;
-  role: string;
+  role: UserRole;
 }
 
 interface UserWithCredentials extends AuthUser {
@@ -27,14 +29,14 @@ interface AdminUser {
   id: number;
   full_name: string;
   email: string;
-  role: string;
+  role: UserRole;
   is_active: number;
   created_at: string;
   updated_at: string;
 }
 
 interface AuthContext {
-  user: AuthUser;
+  user: AuthUser & { is_active: number };
   db: D1Database;
 }
 
@@ -62,7 +64,7 @@ interface GoogleProfile {
 interface SessionPayload {
   sub: number;
   email: string;
-  role: string;
+  role: UserRole;
   iat: number;
   exp: number;
 }
@@ -95,7 +97,7 @@ const USERS_TABLE_DDL = `CREATE TABLE IF NOT EXISTS USERS (
   email TEXT NOT NULL COLLATE NOCASE UNIQUE,
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'admin',
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -135,10 +137,6 @@ function methodNotAllowed() {
 
 function unauthorized() {
   return json({ error: 'Unauthorized' }, 401);
-}
-
-function forbidden() {
-  return json({ error: 'Forbidden' }, 403);
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -361,9 +359,9 @@ async function authenticate(request: WorkerRequest, env: Env): Promise<AuthConte
 
   try {
     const user = await db
-      .prepare('SELECT id, full_name, email, role FROM USERS WHERE id = ? AND is_active = 1')
+      .prepare('SELECT id, full_name, email, role, is_active FROM USERS WHERE id = ? AND is_active = 1')
       .bind(payload.sub)
-      .first<AuthUser>();
+      .first<AuthUser & { is_active: number }>();
     if (!user) {
       return unauthorized();
     }
@@ -378,8 +376,8 @@ async function requireAdmin(request: WorkerRequest, env: Env): Promise<AuthConte
   if (auth instanceof Response) {
     return auth;
   }
-  if (auth.user.role !== 'admin') {
-    return forbidden();
+  if (auth.user.role !== 'admin' || Number(auth.user.is_active) !== 1) {
+    return json({ error: 'Admin access required.' }, 403);
   }
   return auth;
 }
@@ -414,11 +412,11 @@ async function updateAdminUser(request: WorkerRequest, db: D1Database, targetId:
     return json({ error: 'No changes supplied.' }, 400);
   }
 
-  let target: { id: number; role: string; is_active: number } | null;
+  let target: { id: number; role: UserRole; is_active: number } | null;
   try {
     target = await db.prepare('SELECT id, role, is_active FROM USERS WHERE id = ?').bind(targetId).first<{
       id: number;
-      role: string;
+      role: UserRole;
       is_active: number;
     }>();
   } catch {
@@ -431,8 +429,8 @@ async function updateAdminUser(request: WorkerRequest, db: D1Database, targetId:
   let nextRole = target.role;
   if (hasRole) {
     const role = stringField(body, 'role');
-    if (role !== 'admin' && role !== 'editor') {
-      return json({ error: "Role must be 'admin' or 'editor'." }, 400);
+    if (role !== 'admin' && role !== 'user') {
+      return json({ error: "Role must be 'admin' or 'user'." }, 400);
     }
     nextRole = role;
   }
@@ -483,11 +481,11 @@ async function updateAdminUser(request: WorkerRequest, db: D1Database, targetId:
 }
 
 async function deleteAdminUser(db: D1Database, requester: AuthUser, targetId: number) {
-  let target: { id: number; role: string; is_active: number } | null;
+  let target: { id: number; role: UserRole; is_active: number } | null;
   try {
     target = await db.prepare('SELECT id, role, is_active FROM USERS WHERE id = ?').bind(targetId).first<{
       id: number;
-      role: string;
+      role: UserRole;
       is_active: number;
     }>();
   } catch {
@@ -622,7 +620,7 @@ async function register(request: WorkerRequest, env: Env) {
   }
 
   const now = new Date().toISOString();
-  const role = userCount === 0 ? 'admin' : 'editor';
+  const role: UserRole = userCount === 0 ? 'admin' : 'user';
 
   let insertedId: number;
   try {
@@ -722,7 +720,8 @@ async function me(request: WorkerRequest, env: Env) {
   if (auth instanceof Response) {
     return auth;
   }
-  return json({ user: auth.user });
+  const { id, full_name, email, role } = auth.user;
+  return json({ user: { id, full_name, email, role } });
 }
 
 function forgotPasswordResponse() {
@@ -986,7 +985,7 @@ async function googleCallback(request: WorkerRequest, env: Env) {
         .run();
     } else {
       const countRow = await db.prepare('SELECT COUNT(*) AS count FROM USERS').first<{ count: number }>();
-      const role = Number(countRow?.count ?? 0) === 0 ? 'admin' : 'editor';
+      const role: UserRole = Number(countRow?.count ?? 0) === 0 ? 'admin' : 'user';
       const now = new Date().toISOString();
       const result = await db
         .prepare(
@@ -1011,7 +1010,8 @@ async function googleCallback(request: WorkerRequest, env: Env) {
   }
 
   const token = await createSessionToken(user, secret);
-  return redirect('/admin', [sessionCookie(token), clearedOAuthStateCookie()]);
+  const landing = user.role === 'admin' ? '/admin' : '/';
+  return redirect(landing, [sessionCookie(token), clearedOAuthStateCookie()]);
 }
 
 async function handleAuth(request: WorkerRequest, env: Env, pathname: string) {

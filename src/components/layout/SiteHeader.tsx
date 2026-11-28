@@ -5,25 +5,23 @@ import { getAuthenticatedUser } from '@/lib/auth';
 
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
 
     getAuthenticatedUser()
-      .then(() => {
-        if (active) setIsAuthenticated(true);
+      .then(({ user }) => {
+        if (active) setIsAdmin(user.role === 'admin');
       })
       .catch(() => {
-        if (active) setIsAuthenticated(false);
+        if (active) setIsAdmin(false);
       });
 
     return () => {
       active = false;
     };
   }, []);
-
-  const adminHref = isAuthenticated ? '/admin' : '/admin/login';
 
   return (
     <header className="fixed top-0 w-full z-50 pt-safe bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
@@ -55,14 +53,16 @@ export default function SiteHeader() {
           </a>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <a
-            href={adminHref}
-            aria-label={isAuthenticated ? 'Admin Dashboard' : 'Admin Login'}
-            title={isAuthenticated ? 'Admin Dashboard' : 'Admin Login'}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d4af37]/30 bg-surface-container-low/60 text-primary transition-colors hover:border-[#d4af37]/60 hover:bg-[#d4af37]/15 focus:outline-none focus:ring-1 focus:ring-[#d4af37]/60 sm:h-10 sm:w-10"
-          >
-            <Icon name={isAuthenticated ? 'admin_panel_settings' : 'person'} className="text-[19px]" />
-          </a>
+          {isAdmin ? (
+            <a
+              href="/admin"
+              aria-label="Admin Panel"
+              title="Admin Panel"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d4af37]/30 bg-surface-container-low/60 text-primary transition-colors hover:border-[#d4af37]/60 hover:bg-[#d4af37]/15 focus:outline-none focus:ring-1 focus:ring-[#d4af37]/60 sm:h-10 sm:w-10"
+            >
+              <Icon name="admin_panel_settings" className="text-[19px]" />
+            </a>
+          ) : null}
           <a
             href={whatsappLink('Assalam o Alaikum, I would like advisory on Karachi plots')}
             target="_blank"
