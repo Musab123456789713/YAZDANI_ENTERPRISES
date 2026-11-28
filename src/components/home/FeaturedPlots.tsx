@@ -2,7 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PlotCard from '@/components/home/PlotCard';
 import PlotDetailsModal from '@/components/home/PlotDetailsModal';
 import Icon from '@/components/ui/Icon';
-import { LISTINGS, PLOT_FILTERS, type Listing, type PlotFilter } from '@/data/siteContent';
+import {
+  LISTINGS,
+  PLOT_FILTERS,
+  demandToLabel,
+  demandToPkr,
+  getListingPricePkr,
+  type DemandInput,
+  type Listing,
+  type PlotFilter,
+} from '@/data/siteContent';
 
 type ActiveFilter = 'all' | PlotFilter;
 
@@ -13,7 +22,7 @@ function getCarouselStep(track: HTMLDivElement): number {
   return card ? card.offsetWidth + CAROUSEL_GAP : track.clientWidth;
 }
 
-export default function FeaturedPlots() {
+export default function FeaturedPlots({ demand }: { demand: DemandInput }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
@@ -23,8 +32,14 @@ export default function FeaturedPlots() {
   const [pageCount, setPageCount] = useState(1);
   const [perView, setPerView] = useState(1);
 
-  const visibleListings =
-    activeFilter === 'all' ? LISTINGS : LISTINGS.filter((listing) => listing.filters.includes(activeFilter));
+  const budgetPkr = demandToPkr(demand);
+  const visibleListings = LISTINGS.filter((listing) => {
+    if (activeFilter !== 'all' && !listing.filters.includes(activeFilter)) return false;
+    if (budgetPkr === null) return true;
+    const price = getListingPricePkr(listing.price);
+    // Treat the typed amount as "up to or around" the budget with a small overage.
+    return price === null || price <= budgetPkr * 1.15;
+  });
 
   const updateCarouselState = useCallback(() => {
     const track = trackRef.current;
@@ -64,7 +79,7 @@ export default function FeaturedPlots() {
 
     track.scrollTo({ left: 0, behavior: 'smooth' });
     setActivePage(0);
-  }, [activeFilter]);
+  }, [activeFilter, budgetPkr]);
 
   const scrollToPage = (page: number) => {
     const track = trackRef.current;
@@ -140,6 +155,19 @@ export default function FeaturedPlots() {
           );
         })}
       </div>
+
+      {budgetPkr !== null ? (
+        <div className="flex items-center gap-2 font-label-kicker text-[10px] uppercase tracking-[0.14em] text-[#C9B98F]">
+          <Icon name="payments" className="text-[15px] text-[#D4AF37]" />
+          <span>Matching plots around {demandToLabel(demand)}</span>
+        </div>
+      ) : null}
+
+      {visibleListings.length === 0 ? (
+        <p className="font-body-md text-body-md text-on-surface-variant">
+          No plots match this budget. Clear the Demand Range to see all verified inventory.
+        </p>
+      ) : null}
 
       <div
         ref={trackRef}

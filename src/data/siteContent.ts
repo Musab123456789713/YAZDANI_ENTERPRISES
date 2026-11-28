@@ -131,7 +131,43 @@ export const SOCIETY_OPTIONS = [
 
 export const PROPERTY_TYPE_OPTIONS = ['Residential Plot', 'Commercial Plot', 'Plot File', 'Farmhouse'];
 
-export const DEMAND_RANGE_OPTIONS = ['PKR 1 - 2.5 Cr', 'PKR 2.5 - 5 Cr', 'PKR 5 - 10 Cr', 'PKR 10 Cr+'];
+export interface DemandInput {
+  amount: string;
+  unit: 'Lac' | 'Cr';
+}
+
+/** Parse free-form PKR amounts such as "1.5 Cr", "85 Lac" or "85000000". */
+export function parseBudgetToPkr(value: string): number | null {
+  const normalized = value.trim().toLowerCase().replace(/,/g, '');
+  if (!normalized) return null;
+
+  const match = normalized.match(/(\d+(?:\.\d+)?)\s*(crore|cr|lakh|lac|lak|million|m|k)?/);
+  if (!match) return null;
+
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+  const unit = match[2] ?? '';
+  if (unit.startsWith('cr')) return amount * 10_000_000;
+  if (unit.startsWith('la')) return amount * 100_000;
+  if (unit === 'm' || unit === 'million') return amount * 1_000_000;
+  if (unit === 'k') return amount * 1_000;
+  return amount;
+}
+
+export function demandToPkr(demand: DemandInput): number | null {
+  return parseBudgetToPkr(`${demand.amount.trim()} ${demand.unit}`);
+}
+
+export function demandToLabel(demand: DemandInput): string {
+  const amount = demand.amount.trim();
+  if (!amount) return 'your budget range';
+  return /(?:cr|crore|lac|lakh|\bk\b|\bm\b)/i.test(amount) ? `PKR ${amount}` : `PKR ${amount} ${demand.unit}`;
+}
+
+export function getListingPricePkr(price: string): number | null {
+  return parseBudgetToPkr(price);
+}
 
 export const FOOTER_SOCIETIES = [
   'DHA Phases 1–8',

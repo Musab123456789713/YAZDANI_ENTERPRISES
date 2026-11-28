@@ -10,6 +10,7 @@ import AdminDashboard from '@/components/auth/AdminDashboard';
 import AuthPage from '@/components/auth/AuthPage';
 import ResetPasswordPage from '@/components/auth/ResetPasswordPage';
 import { getAuthenticatedUser, type AuthUser } from '@/lib/auth';
+import type { DemandInput } from '@/data/siteContent';
 
 function AdminRoute() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -48,13 +49,15 @@ function AdminRoute() {
 }
 
 function PublicSite() {
+  const [demand, setDemand] = useState<DemandInput>({ amount: '', unit: 'Cr' });
+
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container">
       <SiteHeader />
       <main className="flex flex-col relative w-full pt-16 bg-surface">
-        <HeroSection />
+        <HeroSection demand={demand} onDemandChange={setDemand} />
         <TrustIndicators />
-        <FeaturedPlots />
+        <FeaturedPlots demand={demand} />
         <SocietiesList />
         <LegalAdvisory />
         <TourCta />
