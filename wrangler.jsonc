@@ -11,11 +11,11 @@
     // index.html for /api/auth/google and /api/auth/google/callback.
     "run_worker_first": true
   },
-  "d1_databases": [
+"d1_databases": [
     {
       "binding": "DB",
-      "database_name": "yazdani_database"
-      // Add "database_id" after creating the database, or let Wrangler provision it.
+      "database_name": "yazdani_database",
+      "database_id": "ed90c26b-237c-4c34-aea2-88d9b1332eea"
     }
   ],
   "vars": {
