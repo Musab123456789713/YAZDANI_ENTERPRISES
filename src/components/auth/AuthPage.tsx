@@ -89,10 +89,10 @@ export default function AuthPage() {
   const isSignIn = tab === 'signin';
 
   return (
-    <div className="relative min-h-screen bg-[#0B0B0B] text-[#F5F1E8]">
+    <div className="relative min-h-[100dvh] bg-[#0B0B0B] text-[#F5F1E8]">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-15%,rgba(212,175,55,0.09),transparent_50%)]" />
 
-      <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-[460px] flex-col px-6 py-12 sm:px-8 sm:py-16">
+      <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col px-6 py-5 sm:px-8 sm:py-8">
         <div className="flex items-start justify-between gap-4">
           <span className="font-label-kicker text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
             {isSignIn ? 'Sign In' : 'Create Account'}
@@ -107,11 +107,15 @@ export default function AuthPage() {
           </button>
         </div>
 
-        <h1 className="mt-8 font-headline-md text-headline-md font-semibold text-[#F5F1E8]">
+        <h1 className="mt-4 font-headline-md text-3xl font-semibold leading-tight text-[#F5F1E8] sm:text-headline-md sm:leading-[38px]">
           {isSignIn ? 'Sign in to your account' : 'Create your account'}
         </h1>
 
-        <div role="tablist" aria-label="Authentication" className="mt-9 grid w-full grid-cols-2 border-b border-[#D4AF37]/20">
+        <div
+          role="tablist"
+          aria-label="Authentication"
+          className="mt-4 mb-5 grid w-full grid-cols-2 border-b border-[#D4AF37]/20"
+        >
           {([
             { id: 'signin' as const, label: 'Sign In' },
             { id: 'signup' as const, label: 'Create Account' },
@@ -126,7 +130,7 @@ export default function AuthPage() {
                 aria-selected={active}
                 aria-controls="auth-panel"
                 onClick={() => switchTab(item.id)}
-                className={`relative flex h-12 items-center justify-center font-label-kicker text-[11px] uppercase tracking-[0.18em] transition-colors focus:outline-none ${
+                className={`relative flex h-10 items-center justify-center font-label-kicker text-[11px] uppercase tracking-[0.18em] transition-colors focus:outline-none ${
                   active ? 'text-[#D4AF37]' : 'text-[#8C8578] hover:text-[#F5F1E8]'
                 }`}
               >
@@ -142,9 +146,9 @@ export default function AuthPage() {
           role="tabpanel"
           id="auth-panel"
           aria-labelledby={`tab-${tab}`}
-          className="mt-9 animate-fade-in"
+          className="animate-fade-in"
         >
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             {error ? <AuthAlert message={error} /> : null}
 
             {!isSignIn ? (
@@ -184,7 +188,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="flex h-9 w-9 items-center justify-center text-[#8C8578] transition-colors hover:text-[#E5C158] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/50"
+                  className="flex h-8 w-8 items-center justify-center text-[#8C8578] transition-colors hover:text-[#E5C158] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/50"
                 >
                   <Icon name={showPassword ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                 </button>
@@ -194,7 +198,7 @@ export default function AuthPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-none bg-[#D4AF37] text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158] disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-none bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading ? (
                 <>
@@ -212,7 +216,7 @@ export default function AuthPage() {
           </form>
 
           {isSignIn ? (
-            <div className="mt-7 text-center">
+            <div className="mt-3.5 text-center">
               <button
                 type="button"
                 aria-expanded={forgotOpen}

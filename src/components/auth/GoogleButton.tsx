@@ -5,9 +5,9 @@ interface GoogleButtonProps {
 
 export default function GoogleButton({ dividerLabel = 'OR' }: GoogleButtonProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div>
       {dividerLabel ? (
-        <div className="flex items-center gap-3" aria-hidden="true">
+        <div className="my-3 flex items-center gap-3" aria-hidden="true">
           <span className="h-px flex-1 bg-[#D4AF37]/20" />
           <span className="font-label-kicker text-[10px] tracking-[0.18em] text-[#C9B98F]">{dividerLabel}</span>
           <span className="h-px flex-1 bg-[#D4AF37]/20" />
@@ -16,7 +16,7 @@ export default function GoogleButton({ dividerLabel = 'OR' }: GoogleButtonProps)
 
       <a
         href="/api/auth/google"
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-none border border-[#D4AF37]/30 bg-[#0B0B0B] font-label-md text-[12px] font-semibold uppercase tracking-[0.14em] text-[#F5F1E8] transition-colors hover:border-[#D4AF37]/70 hover:bg-[#D4AF37]/10 focus:outline-none focus:ring-1 focus:ring-[#E5C158]/60"
+        className="flex h-11 w-full items-center justify-center gap-3 rounded-none border border-[#D4AF37]/30 bg-[#0B0B0B] py-2.5 font-label-md text-[12px] font-semibold uppercase tracking-[0.14em] text-[#F5F1E8] transition-colors hover:border-[#D4AF37]/70 hover:bg-[#D4AF37]/10 focus:outline-none focus:ring-1 focus:ring-[#E5C158]/60"
       >
         <svg viewBox="0 0 18 18" className="h-[18px] w-[18px] shrink-0" aria-hidden="true">
           <path
