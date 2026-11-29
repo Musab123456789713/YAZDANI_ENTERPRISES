@@ -6,7 +6,7 @@ const iconButtonClass =
 
 export default function SiteFooter() {
   return (
-    <footer className="w-full bg-[#0b0d10] px-space-md pt-space-lg pb-32 flex flex-col gap-space-md border-t border-[#d4af37]/20">
+    <footer className="w-full bg-[#0b0d10] px-space-md pt-8 sm:pt-10 pb-32 flex flex-col gap-space-md border-t border-[#d4af37]/20">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <img
@@ -38,52 +38,6 @@ export default function SiteFooter() {
           </a>
           <a aria-label="Office Location" href="#tour" className={iconButtonClass}>
             <Icon name="location_on" className="text-[16px]" />
-          </a>
-        </div>
-      </div>
-
-      <div className="p-space-sm rounded-xl bg-surface-container-low border border-[#d4af37]/30 flex flex-col gap-2 shadow-md">
-        <div className="flex items-center gap-2 text-primary">
-          <Icon name="verified" className="text-[18px]" />
-          <span className="font-label-kicker text-label-kicker uppercase font-bold">ACCREDITED ADVISORY</span>
-        </div>
-        <p className="font-body-sm text-body-sm text-on-surface-variant leading-normal">
-          Authorized Institutional &amp; Private Real Estate Dealmakers across DHA Karachi, Clifton &amp; Gwadar Prime.
-        </p>
-        <div className="flex items-center gap-2 pt-1">
-          <span className="px-2 py-0.5 rounded bg-surface-container text-[10px] font-label-kicker text-primary border border-[#d4af37]/30 uppercase">
-            NTN: 7291480-1
-          </span>
-          <span className="px-2 py-0.5 rounded bg-surface-container text-[10px] font-label-kicker text-primary border border-[#d4af37]/30 uppercase">
-            SRB REGISTERED
-          </span>
-        </div>
-      </div>
-
-      <div className="p-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Icon name="apartment" className="text-primary text-[18px]" />
-          <span className="font-label-md text-label-md text-on-surface font-semibold uppercase tracking-wider">
-            CLIFTON PRIVATE DESK
-          </span>
-        </div>
-        <p className="font-body-sm text-body-sm text-on-surface-variant">
-          Suite 402, Executive Tower, Block 4, Clifton, Karachi, Pakistan
-        </p>
-        <div className="flex flex-col gap-1 pt-1">
-          <a
-            href={CONTACT.phoneHref}
-            className="flex items-center gap-2 text-primary font-body-sm text-body-sm hover:underline"
-          >
-            <Icon name="call" className="text-[16px]" />
-            <span>{CONTACT.phoneDisplay} • Desk Line</span>
-          </a>
-          <a
-            href={`mailto:${CONTACT.conciergeEmail}`}
-            className="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm hover:text-on-surface"
-          >
-            <Icon name="mail" className="text-[16px] text-primary" />
-            <span>{CONTACT.conciergeEmail}</span>
           </a>
         </div>
       </div>

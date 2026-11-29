@@ -62,7 +62,7 @@ const EMPTY_FORM: PropertyFormState = {
 };
 
 const inputClass =
-  'h-10 w-full rounded-lg border border-[#D4AF37]/20 bg-[#0B0B0B] px-3 font-body-sm text-[13px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6E675C] focus:border-[#D4AF37]/60';
+  'h-10 w-full rounded border border-[#D4AF37]/20 bg-[#0B0B0B] px-3 font-body-sm text-[13px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6E675C] focus:border-[#D4AF37]/60';
 const labelClass = 'font-label-kicker text-[10px] uppercase tracking-[0.14em] text-[#B9B0A0]';
 
 function formFromProperty(property: Property): PropertyFormState {
@@ -325,7 +325,7 @@ export default function PropertiesManager() {
   const estimatedPrice = computePrice(form.price_amount, form.demand_unit);
 
   return (
-    <section className="mt-6 rounded-2xl border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
+    <section className="mt-6 rounded border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="font-label-kicker text-[10px] tracking-[0.2em] text-[#E5C158]">
@@ -340,7 +340,7 @@ export default function PropertiesManager() {
           <button
             type="button"
             onClick={() => void loadProperties()}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
+            className="flex h-9 items-center gap-1.5 rounded border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
           >
             <Icon name="refresh" className="text-[17px]" />
             Refresh
@@ -348,7 +348,7 @@ export default function PropertiesManager() {
           <button
             type="button"
             onClick={openCreate}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E5C158]/40 bg-[#D4AF37] px-3 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E]"
+            className="flex h-9 items-center gap-1.5 rounded border border-[#E5C158]/40 bg-[#D4AF37] px-3 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E]"
           >
             <Icon name="add" className="text-[17px]" />
             Add Property
@@ -359,7 +359,7 @@ export default function PropertiesManager() {
       {feedback ? (
         <div
           role="status"
-          className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-2.5 font-body-sm text-[13px] ${
+          className={`mt-4 flex items-center gap-2 rounded border px-3 py-2.5 font-body-sm text-[13px] ${
             feedback.tone === 'success'
               ? 'border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#E5C158]'
               : 'border-[#FF8A80]/30 bg-[#FF8A80]/10 text-[#FFB4AB]'
@@ -373,7 +373,7 @@ export default function PropertiesManager() {
       {loadError ? (
         <div
           role="alert"
-          className="mt-4 flex items-center gap-2 rounded-lg border border-[#FF8A80]/30 bg-[#FF8A80]/10 px-3 py-2.5 font-body-sm text-[13px] text-[#FFB4AB]"
+          className="mt-4 flex items-center gap-2 rounded border border-[#FF8A80]/30 bg-[#FF8A80]/10 px-3 py-2.5 font-body-sm text-[13px] text-[#FFB4AB]"
         >
           <Icon name="error_outline" className="text-[18px]" />
           <span>{loadError}</span>
@@ -396,7 +396,7 @@ export default function PropertiesManager() {
             return (
               <article
                 key={property.id}
-                className="flex flex-col gap-4 rounded-xl border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 rounded border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   {property.image_url ? (
@@ -404,10 +404,10 @@ export default function PropertiesManager() {
                       src={property.image_url}
                       alt=""
                       loading="lazy"
-                      className="h-14 w-14 shrink-0 rounded-lg border border-[#D4AF37]/20 object-cover"
+                      className="h-14 w-14 shrink-0 rounded border border-[#D4AF37]/20 object-cover"
                     />
                   ) : (
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-[#D4AF37]/20 bg-[#141414] text-[#E5C158]">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-[#D4AF37]/20 bg-[#141414] text-[#E5C158]">
                       <Icon name="domain" className="text-[22px]" />
                     </span>
                   )}
@@ -415,7 +415,7 @@ export default function PropertiesManager() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-title-md text-[15px] font-semibold text-[#F5F1E8]">{property.title}</span>
                       <span
-                        className={`rounded-full border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
+                        className={`rounded-sm border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
                           property.status === 'Available'
                             ? 'border-[#7FA97A]/35 bg-[#7FA97A]/10 text-[#A8D6A1]'
                             : 'border-[#C9B98F]/25 bg-[#C9B98F]/10 text-[#C9B98F]'
@@ -424,7 +424,7 @@ export default function PropertiesManager() {
                         {property.status}
                       </span>
                       {property.is_featured === 1 ? (
-                        <span className="rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] text-[#E5C158]">
+                        <span className="rounded-sm border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] text-[#E5C158]">
                           Featured
                         </span>
                       ) : null}
@@ -443,7 +443,7 @@ export default function PropertiesManager() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => openEdit(property)}
-                    className="h-9 rounded-lg border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10 disabled:opacity-50"
+                    className="h-9 rounded border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10 disabled:opacity-50"
                   >
                     Edit
                   </button>
@@ -451,7 +451,7 @@ export default function PropertiesManager() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handleDelete(property)}
-                    className="h-9 rounded-lg border border-[#FF8A80]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10 disabled:opacity-50"
+                    className="h-9 rounded border border-[#FF8A80]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10 disabled:opacity-50"
                   >
                     Delete
                   </button>
@@ -474,7 +474,7 @@ export default function PropertiesManager() {
         />
         <form
           onSubmit={(event) => void handleSubmit(event)}
-          className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121214] shadow-[0_30px_90px_rgba(0,0,0,0.8)] animate-slide-up"
+          className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded border border-[#D4AF37]/35 bg-[#121214] shadow-[0_30px_90px_rgba(0,0,0,0.8)] animate-slide-up"
         >
           <div className="flex items-center justify-between gap-3 border-b border-[#D4AF37]/15 bg-[#181818] px-5 py-4">
             <div>
@@ -489,7 +489,7 @@ export default function PropertiesManager() {
               type="button"
               aria-label="Close"
               onClick={() => setFormOpen(false)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#0B0B0B] text-[#B9B0A0] transition-colors hover:border-[#D4AF37]/40 hover:text-[#F5F1E8]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#0B0B0B] text-[#B9B0A0] transition-colors hover:border-[#D4AF37]/40 hover:text-[#F5F1E8]"
             >
               <Icon name="close" className="text-[20px]" />
             </button>
@@ -648,7 +648,7 @@ export default function PropertiesManager() {
                 multiple
                 disabled={uploading}
                 onChange={(event) => void handleFiles(event.target.files)}
-                className="mt-2 block w-full font-body-sm text-[12px] text-[#B9B0A0] file:mr-3 file:h-9 file:rounded-lg file:border file:border-[#D4AF37]/30 file:bg-[#D4AF37]/10 file:px-3 file:font-label-md file:text-[11px] file:uppercase file:text-[#E5C158]"
+                className="mt-2 block w-full font-body-sm text-[12px] text-[#B9B0A0] file:mr-3 file:h-9 file:rounded file:border file:border-[#D4AF37]/30 file:bg-[#D4AF37]/10 file:px-3 file:font-label-md file:text-[11px] file:uppercase file:text-[#E5C158]"
               />
               {uploading ? (
                 <p className="mt-1 font-body-sm text-[12px] text-[#E5C158]">Uploading… {uploadProgress}%</p>
@@ -667,7 +667,7 @@ export default function PropertiesManager() {
                       <img
                         src={preview.url}
                         alt={preview.name}
-                        className="h-20 w-20 rounded-lg border border-[#D4AF37]/25 object-cover"
+                        className="h-20 w-20 rounded border border-[#D4AF37]/25 object-cover"
                       />
                       <p className="mt-1 truncate font-body-sm text-[10px] text-[#7E7668]">{preview.name}</p>
                     </div>
@@ -697,13 +697,13 @@ export default function PropertiesManager() {
                         src={url}
                         alt={`Gallery image ${index + 1}`}
                         loading="lazy"
-                        className="h-16 w-full rounded-lg border border-[#D4AF37]/20 object-cover"
+                        className="h-16 w-full rounded border border-[#D4AF37]/20 object-cover"
                       />
                       <button
                         type="button"
                         aria-label={`Remove gallery image ${index + 1}`}
                         onClick={() => removeGalleryUrl(index)}
-                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#0B0B0B]/85 text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/25"
+                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-sm bg-[#0B0B0B]/85 text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/25"
                       >
                         <Icon name="close" className="text-[13px]" />
                       </button>
@@ -714,7 +714,7 @@ export default function PropertiesManager() {
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="flex items-center gap-3 rounded-lg border border-[#D4AF37]/20 bg-[#0B0B0B] p-3">
+              <label className="flex items-center gap-3 rounded border border-[#D4AF37]/20 bg-[#0B0B0B] p-3">
                 <input
                   type="checkbox"
                   checked={form.is_verified === 1}
@@ -723,7 +723,7 @@ export default function PropertiesManager() {
                 />
                 <span className="font-body-sm text-[13px] text-[#F5F1E8]">Verified listing</span>
               </label>
-              <label className="flex items-center gap-3 rounded-lg border border-[#D4AF37]/20 bg-[#0B0B0B] p-3">
+              <label className="flex items-center gap-3 rounded border border-[#D4AF37]/20 bg-[#0B0B0B] p-3">
                 <input
                   type="checkbox"
                   checked={form.is_featured === 1}
@@ -739,14 +739,14 @@ export default function PropertiesManager() {
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="h-10 rounded-lg border border-white/10 px-4 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#B9B0A0] transition-colors hover:text-[#F5F1E8]"
+              className="h-10 rounded border border-white/10 px-4 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#B9B0A0] transition-colors hover:text-[#F5F1E8]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || uploading}
-              className="flex h-10 items-center gap-2 rounded-lg border border-[#E5C158]/40 bg-[#D4AF37] px-4 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 items-center gap-2 rounded border border-[#E5C158]/40 bg-[#D4AF37] px-4 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Icon name="save" className="text-[17px]" />
               {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Property'}

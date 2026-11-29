@@ -16,7 +16,7 @@ export default function GoogleButton({ dividerLabel = 'OR' }: GoogleButtonProps)
 
       <a
         href="/api/auth/google"
-        className="flex h-11 w-full items-center justify-center gap-3 rounded-none border border-[#D4AF37]/30 bg-[#0B0B0B] py-2.5 font-label-md text-[12px] font-semibold uppercase tracking-[0.14em] text-[#F5F1E8] transition-colors hover:border-[#D4AF37]/70 hover:bg-[#D4AF37]/10 focus:outline-none focus:ring-1 focus:ring-[#E5C158]/60"
+        className="flex h-11 w-full items-center justify-center gap-3 rounded-sm border border-[#D4AF37]/30 bg-[#0B0B0B] py-2.5 font-label-md text-[12px] font-semibold uppercase tracking-[0.14em] text-[#F5F1E8] transition-colors hover:border-[#D4AF37]/70 hover:bg-[#D4AF37]/10 focus:outline-none focus:ring-1 focus:ring-[#E5C158]/60"
       >
         <svg viewBox="0 0 18 18" className="h-[18px] w-[18px] shrink-0" aria-hidden="true">
           <path

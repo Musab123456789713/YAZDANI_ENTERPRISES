@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
               <AuthAlert message="This password reset link is invalid or has expired. Please request a new one from the sign in page." />
               <a
                 href={signInPath}
-                className="flex h-11 w-full items-center justify-center rounded-none bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158]"
+                className="flex h-11 w-full items-center justify-center rounded-sm bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158]"
               >
                 Sign In
               </a>
@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
               </div>
               <a
                 href={signInPath}
-                className="flex h-11 w-full items-center justify-center rounded-none bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158]"
+                className="flex h-11 w-full items-center justify-center rounded-sm bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158]"
               >
                 Sign In
               </a>
@@ -133,7 +133,7 @@ export default function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-none bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158] disabled:cursor-not-allowed disabled:opacity-70"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-[#D4AF37] py-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A2100] transition-colors hover:bg-[#E5C158] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {loading ? (
                   <>

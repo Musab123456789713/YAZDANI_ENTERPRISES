@@ -96,7 +96,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
 
   const availablePlots = properties.filter((property) => property.status === 'Available').length;
   const activeSocieties = societies.filter((society) => society.is_active === 1).length;
-  const recentProperties = [...properties].sort((a, b) => b.id - a.id).slice(0, 5);
+  const recentProperties = [...properties].sort((a, b) => b.id - a.id).slice(0, 3);
   const countText = (value: number) => (dataLoading ? '—' : String(value));
 
   return (
@@ -143,7 +143,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
                 type="button"
                 onClick={() => selectSection(id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left font-body-sm text-[13px] transition-colors ${
+                className={`flex w-full items-center gap-3 rounded border px-3 py-2.5 text-left font-body-sm text-[13px] transition-colors ${
                   isActive
                     ? 'border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#F3D06B]'
                     : 'border-transparent text-[#9A9285] hover:bg-white/5 hover:text-[#F5F1E8]'
@@ -165,7 +165,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
           <a
             href="/"
             onClick={() => setMobileNavOpen(false)}
-            className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 font-body-sm text-[12px] text-[#9A9285] transition-colors hover:text-[#F3D06B]"
+            className="mb-2 flex items-center gap-2 rounded px-3 py-2 font-body-sm text-[12px] text-[#9A9285] transition-colors hover:text-[#F3D06B]"
           >
             <ArrowLeft size={15} />
             View Live Site
@@ -174,7 +174,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex w-full items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5 font-label-md text-[11px] uppercase tracking-[0.1em] text-[#C9B98F] transition-colors hover:border-[#D4AF37]/35 hover:text-[#F3D06B] disabled:opacity-60"
+            className="flex w-full items-center gap-3 rounded border border-white/10 px-3 py-2.5 font-label-md text-[11px] uppercase tracking-[0.1em] text-[#C9B98F] transition-colors hover:border-[#D4AF37]/35 hover:text-[#F3D06B] disabled:opacity-60"
           >
             <LogOut size={17} strokeWidth={1.75} className="shrink-0" />
             {loggingOut ? 'Logging out…' : 'Logout'}
@@ -184,13 +184,13 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
 
       <div className="relative min-h-screen md:pl-64">
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B0B0C]/85 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 aria-label="Open navigation"
                 onClick={() => setMobileNavOpen(true)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-[#C9B98F] transition-colors hover:border-[#D4AF37]/40 md:hidden"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-white/10 text-[#C9B98F] transition-colors hover:border-[#D4AF37]/40 md:hidden"
               >
                 <Menu size={19} />
               </button>
@@ -204,8 +204,8 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
               </div>
             </div>
 
-            <span className="flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/5 px-2.5 py-1.5 sm:px-3">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D4AF37]/15 font-label-kicker text-[10px] text-[#F3D06B]">
+            <span className="flex shrink-0 items-center gap-2 rounded-sm border border-[#D4AF37]/25 bg-[#D4AF37]/5 px-2.5 py-1.5 sm:px-3">
+              <span className="flex h-6 w-6 items-center justify-center rounded-sm bg-[#D4AF37]/15 font-label-kicker text-[10px] text-[#F3D06B]">
                 {user.full_name.slice(0, 1).toUpperCase()}
               </span>
               <span className="hidden font-body-sm text-[12px] text-[#C9B98F] sm:inline">{user.full_name}</span>
@@ -217,98 +217,98 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
           </div>
         </header>
 
-        <main className="relative mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+        <main className="relative mx-auto max-w-6xl px-5 py-5 sm:px-8 sm:py-6 lg:px-10">
           {activeSection === 'dashboard' ? (
             <>
               <div>
-                <h2 className="font-headline-md text-[28px] text-[#F5F1E8] sm:text-[32px]">
+                <h2 className="font-headline-md text-[26px] text-[#F5F1E8] sm:text-[28px]">
                   Welcome to Yazdani Admin
                 </h2>
-                <p className="mt-2 font-body-sm text-[13px] leading-relaxed text-[#9A9285] sm:text-[14px]">
+                <p className="mt-1 font-body-sm text-[13px] text-[#9A9285]">
                   Manage your real estate portfolio, corridors, and access from one place.
                 </p>
               </div>
 
-              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-white/10 bg-[#121214] p-5 sm:p-6">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded border border-white/10 bg-[#121214] px-5 py-4">
                   <p className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#8E846F]">
                     Total Properties
                   </p>
-                  <p className="mt-4 font-headline-md text-[34px] leading-none text-[#F3D06B]">
+                  <p className="mt-2 font-headline-md text-[28px] leading-none text-[#F3D06B] sm:text-[30px]">
                     {countText(properties.length)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[#121214] p-5 sm:p-6">
+                <div className="rounded border border-white/10 bg-[#121214] px-5 py-4">
                   <p className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#8E846F]">
                     Available Plots
                   </p>
-                  <p className="mt-4 font-headline-md text-[34px] leading-none text-[#F3D06B]">
+                  <p className="mt-2 font-headline-md text-[28px] leading-none text-[#F3D06B] sm:text-[30px]">
                     {countText(availablePlots)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[#121214] p-5 sm:p-6">
+                <div className="rounded border border-white/10 bg-[#121214] px-5 py-4">
                   <p className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#8E846F]">
                     Active Societies
                   </p>
-                  <p className="mt-4 font-headline-md text-[34px] leading-none text-[#F3D06B]">
+                  <p className="mt-2 font-headline-md text-[28px] leading-none text-[#F3D06B] sm:text-[30px]">
                     {countText(activeSocieties)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[#121214] p-5 sm:p-6">
+                <div className="rounded border border-white/10 bg-[#121214] px-5 py-4">
                   <p className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#8E846F]">
                     Registered Accounts
                   </p>
-                  <p className="mt-4 font-headline-md text-[34px] leading-none text-[#F3D06B]">
+                  <p className="mt-2 font-headline-md text-[28px] leading-none text-[#F3D06B] sm:text-[30px]">
                     {countText(users.length)}
                   </p>
                 </div>
               </div>
 
-              <section className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-[#121214]">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-6">
+              <section className="mt-4 overflow-hidden rounded border border-white/10 bg-[#121214]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 sm:px-5">
                   <div>
-                    <h2 className="font-title-lg text-[16px] text-[#F5F1E8]">Recent Listings</h2>
-                    <p className="mt-1 font-body-sm text-[12px] text-[#8E846F]">The latest five properties in your portfolio.</p>
+                    <h2 className="font-title-lg text-[15px] text-[#F5F1E8]">Recent Listings</h2>
+                    <p className="mt-0.5 font-body-sm text-[11px] text-[#8E846F]">The latest three properties in your portfolio.</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => selectSection('properties')}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#D4AF37]/30 px-3 py-2 font-label-md text-[11px] uppercase tracking-[0.08em] text-[#F3D06B] transition-colors hover:bg-[#D4AF37]/10"
+                    className="flex items-center gap-1.5 rounded-sm border border-[#D4AF37]/30 px-3 py-1.5 font-label-md text-[11px] uppercase tracking-[0.08em] text-[#F3D06B] transition-colors hover:bg-[#D4AF37]/10"
                   >
                     Manage All <span aria-hidden="true">→</span>
                   </button>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left">
+                  <table className="w-full min-w-[600px] text-left">
                     <thead>
                       <tr className="border-b border-white/10 font-label-kicker text-[9px] uppercase tracking-[0.16em] text-[#8E846F]">
-                        <th scope="col" className="px-5 py-3 font-medium sm:px-6">Title</th>
-                        <th scope="col" className="px-3 py-3 font-medium">Society</th>
-                        <th scope="col" className="px-3 py-3 font-medium">Type</th>
-                        <th scope="col" className="px-3 py-3 font-medium">Price</th>
-                        <th scope="col" className="px-5 py-3 font-medium sm:px-6">Status</th>
+                        <th scope="col" className="px-4 py-2 font-medium sm:px-5">Title</th>
+                        <th scope="col" className="px-3 py-2 font-medium">Society</th>
+                        <th scope="col" className="px-3 py-2 font-medium">Type</th>
+                        <th scope="col" className="px-3 py-2 font-medium">Price</th>
+                        <th scope="col" className="px-4 py-2 font-medium sm:px-5">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {recentProperties.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-5 py-8 text-center font-body-sm text-[13px] text-[#8E846F] sm:px-6">
+                          <td colSpan={5} className="px-4 py-6 text-center font-body-sm text-[13px] text-[#8E846F] sm:px-5">
                             {dataLoading ? 'Loading listings…' : 'No listings yet. Add one from the Properties section.'}
                           </td>
                         </tr>
                       ) : (
                         recentProperties.map((property) => (
                           <tr key={property.id} className="font-body-sm text-[12px] text-[#C9B98F]">
-                            <td className="max-w-[220px] truncate px-5 py-3.5 font-medium text-[#F5F1E8] sm:px-6">
+                            <td className="max-w-[210px] truncate whitespace-nowrap px-4 py-2.5 font-medium text-[#F5F1E8] sm:px-5">
                               {property.title}
                             </td>
-                            <td className="max-w-[180px] truncate px-3 py-3.5">{property.society_name}</td>
-                            <td className="px-3 py-3.5">{property.property_type}</td>
-                            <td className="whitespace-nowrap px-3 py-3.5 text-[#F3D06B]">{property.price_display}</td>
-                            <td className="px-5 py-3.5 sm:px-6">
+                            <td className="max-w-[160px] truncate whitespace-nowrap px-3 py-2.5">{property.society_name}</td>
+                            <td className="max-w-[140px] truncate whitespace-nowrap px-3 py-2.5">{property.property_type}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-[#F3D06B]">{property.price_display}</td>
+                            <td className="px-4 py-2.5 sm:px-5">
                               <span
-                                className={`inline-flex rounded-full border px-2.5 py-1 font-label-kicker text-[9px] uppercase tracking-[0.1em] ${STATUS_CLASSES[property.status]}`}
+                                className={`inline-flex rounded-sm border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.1em] ${STATUS_CLASSES[property.status]}`}
                               >
                                 {property.status}
                               </span>
@@ -328,8 +328,8 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
           {activeSection === 'users' ? <UsersAccessPanel currentUserId={user.id} /> : null}
 
           {activeSection === 'inquiries' ? (
-            <section className="rounded-xl border border-white/10 bg-[#121214] px-6 py-14 text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/5 text-[#F3D06B]">
+            <section className="rounded border border-white/10 bg-[#121214] px-6 py-10 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#D4AF37]/20 bg-[#D4AF37]/5 text-[#F3D06B]">
                 <Inbox size={22} strokeWidth={1.75} />
               </span>
               <h2 className="mt-5 font-headline-sm text-[22px] text-[#F5F1E8]">Inquiries — Coming Next</h2>

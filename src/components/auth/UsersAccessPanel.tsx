@@ -100,7 +100,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
+    <section className="mt-6 rounded border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="font-label-kicker text-[10px] tracking-[0.2em] text-[#E5C158]">ACCESS CONTROL</span>
@@ -112,7 +112,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
         <button
           type="button"
           onClick={() => void loadUsers()}
-          className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
+          className="flex h-9 items-center gap-1.5 rounded border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
         >
           <Icon name="refresh" className="text-[17px]" />
           Refresh
@@ -122,7 +122,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
       {feedback ? (
         <div
           role="status"
-          className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-2.5 font-body-sm text-[13px] ${
+          className={`mt-4 flex items-center gap-2 rounded border px-3 py-2.5 font-body-sm text-[13px] ${
             feedback.tone === 'success'
               ? 'border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#E5C158]'
               : 'border-[#FF8A80]/30 bg-[#FF8A80]/10 text-[#FFB4AB]'
@@ -136,7 +136,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
       {loadError ? (
         <div
           role="alert"
-          className="mt-4 flex items-center gap-2 rounded-lg border border-[#FF8A80]/30 bg-[#FF8A80]/10 px-3 py-2.5 font-body-sm text-[13px] text-[#FFB4AB]"
+          className="mt-4 flex items-center gap-2 rounded border border-[#FF8A80]/30 bg-[#FF8A80]/10 px-3 py-2.5 font-body-sm text-[13px] text-[#FFB4AB]"
         >
           <Icon name="error_outline" className="text-[18px]" />
           <span>{loadError}</span>
@@ -159,13 +159,13 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
             return (
               <article
                 key={user.id}
-                className="flex flex-col gap-4 rounded-xl border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 rounded border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-title-md text-[15px] font-semibold text-[#F5F1E8]">{user.full_name}</span>
                     <span
-                      className={`rounded-full border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
+                      className={`rounded-sm border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
                         user.role === 'admin'
                           ? 'border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#E5C158]'
                           : 'border-[#C9B98F]/25 bg-[#C9B98F]/10 text-[#C9B98F]'
@@ -174,7 +174,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
                       {user.role === 'admin' ? 'Admin' : 'User'}
                     </span>
                     <span
-                      className={`rounded-full border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
+                      className={`rounded-sm border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
                         user.is_active === 1
                           ? 'border-[#7FA97A]/35 bg-[#7FA97A]/10 text-[#A8D6A1]'
                           : 'border-[#FF8A80]/30 bg-[#FF8A80]/10 text-[#FFB4AB]'
@@ -196,7 +196,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
                     value={user.role}
                     disabled={isBusy || isLastActiveAdmin}
                     onChange={(event) => void handleRoleChange(user, event.target.value as UserRole)}
-                    className="h-9 rounded-lg border border-[#D4AF37]/25 bg-[#141414] px-2 font-label-md text-[12px] text-[#F5F1E8] outline-none focus:border-[#E5C158] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-9 rounded border border-[#D4AF37]/25 bg-[#141414] px-2 font-label-md text-[12px] text-[#F5F1E8] outline-none focus:border-[#E5C158] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <option value="admin">Admin</option>
                     <option value="user">User</option>
@@ -206,7 +206,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
                     disabled={isBusy || isLastActiveAdmin}
                     onClick={() => void handleToggleActive(user)}
                     aria-label={`${user.is_active === 1 ? 'Disable' : 'Activate'} ${user.full_name}`}
-                    className="h-9 rounded-lg border border-[#D4AF37]/25 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-9 rounded border border-[#D4AF37]/25 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {user.is_active === 1 ? 'Disable' : 'Activate'}
                   </button>
@@ -216,7 +216,7 @@ export default function UsersAccessPanel({ currentUserId }: UsersAccessPanelProp
                     onClick={() => void handleRemove(user)}
                     aria-label={`Remove ${user.full_name}`}
                     title={isLastActiveAdmin ? 'At least one active admin must remain' : undefined}
-                    className="h-9 rounded-lg border border-[#FF8A80]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-9 rounded border border-[#FF8A80]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Remove
                   </button>

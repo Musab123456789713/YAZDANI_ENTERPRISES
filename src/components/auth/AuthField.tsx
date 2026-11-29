@@ -38,7 +38,7 @@ export default function AuthField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required={required}
-          className={`h-11 w-full rounded-none border border-[#D4AF37]/25 bg-[#0B0B0B] py-2.5 text-[14px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6F685D] focus:border-[#E5C158] focus:ring-1 focus:ring-[#E5C158]/40 ${
+          className={`h-11 w-full rounded-sm border border-[#D4AF37]/25 bg-[#0B0B0B] py-2.5 text-[14px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6F685D] focus:border-[#E5C158] focus:ring-1 focus:ring-[#E5C158]/40 ${
             trailing ? 'pr-12 pl-4' : 'px-4'
           }`}
         />

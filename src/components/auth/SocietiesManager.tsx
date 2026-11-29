@@ -29,7 +29,7 @@ const EMPTY_FORM: SocietyPayload = {
 };
 
 const inputClass =
-  'h-10 w-full rounded-lg border border-[#D4AF37]/20 bg-[#0B0B0B] px-3 font-body-sm text-[13px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6E675C] focus:border-[#D4AF37]/60';
+  'h-10 w-full rounded border border-[#D4AF37]/20 bg-[#0B0B0B] px-3 font-body-sm text-[13px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6E675C] focus:border-[#D4AF37]/60';
 const labelClass = 'font-label-kicker text-[10px] uppercase tracking-[0.14em] text-[#B9B0A0]';
 
 function formFromSociety(society: Society): SocietyPayload {
@@ -181,7 +181,7 @@ export default function SocietiesManager() {
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
+    <section className="mt-6 rounded border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="font-label-kicker text-[10px] tracking-[0.2em] text-[#E5C158]">
@@ -196,7 +196,7 @@ export default function SocietiesManager() {
           <button
             type="button"
             onClick={() => void loadSocieties()}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
+            className="flex h-9 items-center gap-1.5 rounded border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
           >
             <Icon name="refresh" className="text-[17px]" />
             Refresh
@@ -204,7 +204,7 @@ export default function SocietiesManager() {
           <button
             type="button"
             onClick={openCreate}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E5C158]/40 bg-[#D4AF37] px-3 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E]"
+            className="flex h-9 items-center gap-1.5 rounded border border-[#E5C158]/40 bg-[#D4AF37] px-3 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E]"
           >
             <Icon name="add" className="text-[17px]" />
             Add New Society
@@ -215,7 +215,7 @@ export default function SocietiesManager() {
       {feedback ? (
         <div
           role="status"
-          className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-2.5 font-body-sm text-[13px] ${
+          className={`mt-4 flex items-center gap-2 rounded border px-3 py-2.5 font-body-sm text-[13px] ${
             feedback.tone === 'success'
               ? 'border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#E5C158]'
               : 'border-[#FF8A80]/30 bg-[#FF8A80]/10 text-[#FFB4AB]'
@@ -229,7 +229,7 @@ export default function SocietiesManager() {
       {loadError ? (
         <div
           role="alert"
-          className="mt-4 flex items-center gap-2 rounded-lg border border-[#FF8A80]/30 bg-[#FF8A80]/10 px-3 py-2.5 font-body-sm text-[13px] text-[#FFB4AB]"
+          className="mt-4 flex items-center gap-2 rounded border border-[#FF8A80]/30 bg-[#FF8A80]/10 px-3 py-2.5 font-body-sm text-[13px] text-[#FFB4AB]"
         >
           <Icon name="error_outline" className="text-[18px]" />
           <span>{loadError}</span>
@@ -252,17 +252,17 @@ export default function SocietiesManager() {
             return (
               <article
                 key={society.id}
-                className="flex flex-col gap-4 rounded-xl border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 rounded border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-lg border border-[#D4AF37]/25 bg-[#D4AF37]/10 font-label-kicker text-[10px] text-[#E5C158]">
+                  <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded border border-[#D4AF37]/25 bg-[#D4AF37]/10 font-label-kicker text-[10px] text-[#E5C158]">
                     {society.display_order}
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-title-md text-[15px] font-semibold text-[#F5F1E8]">{society.name}</span>
                       <span
-                        className={`rounded-full border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
+                        className={`rounded-sm border px-2 py-0.5 font-label-kicker text-[9px] uppercase tracking-[0.12em] ${
                           society.is_active === 1
                             ? 'border-[#7FA97A]/35 bg-[#7FA97A]/10 text-[#A8D6A1]'
                             : 'border-[#C9B98F]/25 bg-[#C9B98F]/10 text-[#C9B98F]'
@@ -285,7 +285,7 @@ export default function SocietiesManager() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => openEdit(society)}
-                    className="h-9 rounded-lg border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10 disabled:opacity-50"
+                    className="h-9 rounded border border-[#D4AF37]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10 disabled:opacity-50"
                   >
                     Edit
                   </button>
@@ -293,7 +293,7 @@ export default function SocietiesManager() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handleDelete(society)}
-                    className="h-9 rounded-lg border border-[#FF8A80]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10 disabled:opacity-50"
+                    className="h-9 rounded border border-[#FF8A80]/30 px-3 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10 disabled:opacity-50"
                   >
                     Delete
                   </button>
@@ -314,7 +314,7 @@ export default function SocietiesManager() {
           />
           <form
             onSubmit={(event) => void handleSubmit(event)}
-            className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121214] shadow-[0_30px_90px_rgba(0,0,0,0.8)] animate-slide-up"
+            className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded border border-[#D4AF37]/35 bg-[#121214] shadow-[0_30px_90px_rgba(0,0,0,0.8)] animate-slide-up"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[#D4AF37]/15 bg-[#181818] px-5 py-4">
               <div>
@@ -329,7 +329,7 @@ export default function SocietiesManager() {
                 type="button"
                 aria-label="Close"
                 onClick={() => setFormOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#0B0B0B] text-[#B9B0A0] transition-colors hover:border-[#D4AF37]/40 hover:text-[#F5F1E8]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#0B0B0B] text-[#B9B0A0] transition-colors hover:border-[#D4AF37]/40 hover:text-[#F5F1E8]"
               >
                 <Icon name="close" className="text-[20px]" />
               </button>
@@ -405,7 +405,7 @@ export default function SocietiesManager() {
                       type="button"
                       aria-pressed={normalizeSocietyIconName(form.icon_name) === icon}
                       onClick={() => updateForm('icon_name', icon)}
-                      className={`flex h-10 items-center gap-1.5 rounded-lg border px-3 font-body-sm text-[12px] transition-colors ${
+                      className={`flex h-10 items-center gap-1.5 rounded border px-3 font-body-sm text-[12px] transition-colors ${
                         normalizeSocietyIconName(form.icon_name) === icon
                           ? 'border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[#F3D06B]'
                           : 'border-white/10 bg-[#0B0B0B] text-[#B9B0A0] hover:border-[#D4AF37]/30'
@@ -448,7 +448,7 @@ export default function SocietiesManager() {
                         type="button"
                         aria-label={`Remove highlight ${index + 1}`}
                         onClick={() => updateForm('highlights', form.highlights.filter((_, itemIndex) => itemIndex !== index))}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#FF8A80]/25 text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[#FF8A80]/25 text-[#FFB4AB] transition-colors hover:bg-[#FF8A80]/10"
                       >
                         <Icon name="close" className="text-[18px]" />
                       </button>
@@ -458,14 +458,14 @@ export default function SocietiesManager() {
                 <button
                   type="button"
                   onClick={() => updateForm('highlights', [...form.highlights, ''])}
-                  className="mt-2 flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/25 px-3 font-label-md text-[11px] uppercase tracking-[0.08em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
+                  className="mt-2 flex h-9 items-center gap-1.5 rounded border border-[#D4AF37]/25 px-3 font-label-md text-[11px] uppercase tracking-[0.08em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
                 >
                   <Icon name="add" className="text-[16px]" />
                   Add Highlight
                 </button>
               </div>
 
-              <label className="mt-5 flex items-center gap-3 rounded-lg border border-[#D4AF37]/20 bg-[#0B0B0B] p-3">
+              <label className="mt-5 flex items-center gap-3 rounded border border-[#D4AF37]/20 bg-[#0B0B0B] p-3">
                 <input
                   type="checkbox"
                   checked={form.is_active === 1}
@@ -482,14 +482,14 @@ export default function SocietiesManager() {
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="h-10 rounded-lg border border-white/10 px-4 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#B9B0A0] transition-colors hover:text-[#F5F1E8]"
+                className="h-10 rounded border border-white/10 px-4 font-label-md text-[12px] uppercase tracking-[0.06em] text-[#B9B0A0] transition-colors hover:text-[#F5F1E8]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="flex h-10 items-center gap-2 rounded-lg border border-[#E5C158]/40 bg-[#D4AF37] px-4 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-10 items-center gap-2 rounded border border-[#E5C158]/40 bg-[#D4AF37] px-4 font-label-md text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Icon name="save" className="text-[17px]" />
                 {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Society'}
