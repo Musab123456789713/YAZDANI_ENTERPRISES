@@ -1,15 +1,11 @@
 import { useState } from 'react';
+import PropertiesManager from '@/components/auth/PropertiesManager';
 import SocietiesManager from '@/components/auth/SocietiesManager';
 import UsersAccessPanel from '@/components/auth/UsersAccessPanel';
 import Icon from '@/components/ui/Icon';
 import { signOut, type AuthUser } from '@/lib/auth';
 
 const MANAGEMENT_SECTIONS = [
-  {
-    title: 'Properties',
-    description: 'Review, publish, and verify individual plot listings.',
-    icon: 'domain',
-  },
   {
     title: 'Inquiries',
     description: 'Track buyer requests and WhatsApp follow-ups.',
@@ -93,6 +89,8 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
         </section>
 
         <SocietiesManager />
+
+        <PropertiesManager />
 
         <UsersAccessPanel currentUserId={user.id} />
 

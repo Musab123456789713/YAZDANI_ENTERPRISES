@@ -1,4 +1,10 @@
 import type { D1Database, Fetcher, Request as WorkerRequest } from '@cloudflare/workers-types';
+import {
+  computePrice,
+  parseAmountToPkr,
+  propertyMatchesSociety,
+  type DemandUnit,
+} from './lib/propertyFormat';
 
 interface Env {
   ASSETS: Fetcher;
@@ -8,6 +14,10 @@ interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   RESEND_API_KEY?: string;
   FROM_EMAIL?: string;
+  CLOUDINARY_CLOUD_NAME?: string;
+  CLOUDINARY_API_KEY?: string;
+  CLOUDINARY_API_SECRET?: string;
+  CLOUDINARY_UPLOAD_PRESET?: string;
 }
 
 type UserRole = 'admin' | 'user';
@@ -73,6 +83,56 @@ interface SocietyWriteValues {
   is_active: 0 | 1;
 }
 
+interface PropertyRow {
+  id: number;
+  title: string;
+  society_id: number | null;
+  society_name: string;
+  corridor: string;
+  property_type: string;
+  plot_size: string;
+  price_display: string;
+  price_pkr: number;
+  demand_unit: DemandUnit;
+  status: string;
+  is_verified: number;
+  is_featured: number;
+  location_details: string;
+  description: string;
+  features: string;
+  image_url: string;
+  cloudinary_public_id: string;
+  gallery_urls: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface Property extends Omit<PropertyRow, 'features' | 'gallery_urls'> {
+  features: string[];
+  gallery_urls: string[];
+}
+
+interface PropertyWriteValues {
+  title: string;
+  society_id: number | null;
+  society_name: string;
+  corridor: string;
+  property_type: string;
+  plot_size: string;
+  price_display: string;
+  price_pkr: number;
+  demand_unit: DemandUnit;
+  status: 'Available' | 'Reserved' | 'Sold';
+  is_verified: 0 | 1;
+  is_featured: 0 | 1;
+  location_details: string;
+  description: string;
+  features: string;
+  image_url: string;
+  cloudinary_public_id: string;
+  gallery_urls: string;
+}
+
 interface GoogleLookupUser extends AuthUser {
   is_active: number;
   google_id: string | null;
@@ -102,10 +162,9 @@ interface SessionPayload {
   exp: number;
 }
 
-type ApiTable = 'PROPERTIES' | 'INQUIRIES';
+type ApiTable = 'INQUIRIES';
 
 const API_TABLES: Record<string, ApiTable> = {
-  '/api/properties': 'PROPERTIES',
   '/api/inquiries': 'INQUIRIES',
 };
 
@@ -114,6 +173,20 @@ const SOCIETY_COLUMNS =
 const SOCIETY_SELECT = `SELECT ${SOCIETY_COLUMNS} FROM SOCIETIES`;
 const SOCIETY_WRITE_COLUMNS =
   'name, subtitle, active_plots_label, icon_name, overview, highlights, price_range, development_status, display_order, is_active';
+
+const PROPERTY_COLUMNS =
+  'id, title, society_id, society_name, corridor, property_type, plot_size, price_display, price_pkr, demand_unit, status, is_verified, is_featured, location_details, description, features, image_url, cloudinary_public_id, gallery_urls, created_at, updated_at';
+const PROPERTY_SELECT = `SELECT ${PROPERTY_COLUMNS} FROM PROPERTIES`;
+const PROPERTY_WRITE_COLUMNS =
+  'title, society_id, society_name, corridor, property_type, plot_size, price_display, price_pkr, demand_unit, status, is_verified, is_featured, location_details, description, features, image_url, cloudinary_public_id, gallery_urls';
+
+const PROPERTY_TYPES = ['Residential Plot', 'Commercial Plot', 'Plot File', 'Farmhouse'];
+const PROPERTY_STATUSES = ['Available', 'Reserved', 'Sold'];
+const CLOUDINARY_FOLDER = 'yazdani-enterprises/properties';
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+const MAX_PROPERTY_IMAGE_BYTES = 8 * 1024 * 1024;
+const CLOUDINARY_MISSING_CONFIG_ERROR =
+  'Cloudinary configuration missing on Worker. Check CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.';
 
 const SESSION_COOKIE = 'yazdani_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -670,6 +743,246 @@ function societyValues(values: SocietyWriteValues): (string | number)[] {
   ];
 }
 
+function parseStringArray(value: unknown): string[] {
+  let raw: unknown[] = [];
+  if (Array.isArray(value)) {
+    raw = value;
+  } else if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      raw = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      raw = [];
+    }
+  }
+  return raw
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function mapPropertyRow(row: PropertyRow): Property {
+  return {
+    ...row,
+    features: parseStringArray(row.features),
+    gallery_urls: parseStringArray(row.gallery_urls),
+  };
+}
+
+function propertyValues(values: PropertyWriteValues): (string | number | null)[] {
+  return [
+    values.title,
+    values.society_id,
+    values.society_name,
+    values.corridor,
+    values.property_type,
+    values.plot_size,
+    values.price_display,
+    values.price_pkr,
+    values.demand_unit,
+    values.status,
+    values.is_verified,
+    values.is_featured,
+    values.location_details,
+    values.description,
+    values.features,
+    values.image_url,
+    values.cloudinary_public_id,
+    values.gallery_urls,
+  ];
+}
+
+function propertyWriteValues(row: PropertyRow): PropertyWriteValues {
+  return {
+    title: row.title,
+    society_id: row.society_id,
+    society_name: row.society_name,
+    corridor: row.corridor,
+    property_type: row.property_type,
+    plot_size: row.plot_size,
+    price_display: row.price_display,
+    price_pkr: row.price_pkr,
+    demand_unit: row.demand_unit,
+    status: row.status as PropertyWriteValues['status'],
+    is_verified: Number(row.is_verified) === 1 ? 1 : 0,
+    is_featured: Number(row.is_featured) === 1 ? 1 : 0,
+    location_details: row.location_details,
+    description: row.description,
+    features: JSON.stringify(parseStringArray(row.features)),
+    image_url: row.image_url,
+    cloudinary_public_id: row.cloudinary_public_id,
+    gallery_urls: JSON.stringify(parseStringArray(row.gallery_urls)),
+  };
+}
+
+type PropertyValuesResult = { ok: true; values: PropertyWriteValues } | { ok: false; error: string };
+
+function readPropertyValues(
+  body: Record<string, unknown>,
+  base?: PropertyWriteValues,
+): PropertyValuesResult {
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
+  const text = (key: string, fallback: string) =>
+    has(key) ? stringField(body, key).trim() : fallback;
+
+  const title = text('title', base?.title ?? '');
+  if (!title) return { ok: false, error: 'Title is required.' };
+
+  const societyName = text('society_name', base?.society_name ?? '');
+  if (!societyName) return { ok: false, error: 'Society name is required.' };
+
+  const propertyType = text('property_type', base?.property_type ?? '');
+  if (!PROPERTY_TYPES.includes(propertyType)) {
+    return {
+      ok: false,
+      error: "Property type must be Residential Plot, Commercial Plot, Plot File, or Farmhouse.",
+    };
+  }
+
+  const unitValue = text('demand_unit', base?.demand_unit ?? 'Cr');
+  if (unitValue !== 'Lac' && unitValue !== 'Cr') {
+    return { ok: false, error: "Demand unit must be 'Lac' or 'Cr'." };
+  }
+  const demandUnit: DemandUnit = unitValue;
+
+  const statusValue = text('status', base?.status ?? 'Available');
+  if (!PROPERTY_STATUSES.includes(statusValue)) {
+    return { ok: false, error: "Status must be 'Available', 'Reserved', or 'Sold'." };
+  }
+
+  let priceAmount: number | string;
+  if (has('price_amount')) {
+    const candidate = body.price_amount;
+    if (
+      typeof candidate !== 'number' &&
+      (typeof candidate !== 'string' || !candidate.trim())
+    ) {
+      return { ok: false, error: 'Demand amount is required.' };
+    }
+    priceAmount = candidate as number | string;
+  } else if (base) {
+    priceAmount = base.price_pkr / (demandUnit === 'Cr' ? 10_000_000 : 100_000);
+  } else {
+    return { ok: false, error: 'Demand amount is required.' };
+  }
+
+  const price = computePrice(priceAmount, demandUnit);
+  if (!price) {
+    return { ok: false, error: 'Demand amount must be a non-negative number.' };
+  }
+
+  let societyId: number | null = base?.society_id ?? null;
+  if (has('society_id')) {
+    const raw = body.society_id;
+    if (raw === null || raw === '' || raw === undefined) {
+      societyId = null;
+    } else {
+      const parsed = parseIntegerValue(raw);
+      if (parsed === null || parsed <= 0) {
+        return { ok: false, error: 'Society must be selected from the society list.' };
+      }
+      societyId = parsed;
+    }
+  }
+
+  let isVerified = base?.is_verified ?? 0;
+  if (has('is_verified')) {
+    const parsed = parseActiveValue(body.is_verified);
+    if (parsed === null) return { ok: false, error: 'is_verified must be 1 or 0.' };
+    isVerified = parsed;
+  }
+
+  let isFeatured = base?.is_featured ?? 0;
+  if (has('is_featured')) {
+    const parsed = parseActiveValue(body.is_featured);
+    if (parsed === null) return { ok: false, error: 'is_featured must be 1 or 0.' };
+    isFeatured = parsed;
+  }
+
+  return {
+    ok: true,
+    values: {
+      title,
+      society_id: societyId,
+      society_name: societyName,
+      corridor: text('corridor', base?.corridor ?? ''),
+      property_type: propertyType,
+      plot_size: text('plot_size', base?.plot_size ?? ''),
+      price_display: price.price_display,
+      price_pkr: price.price_pkr,
+      demand_unit: demandUnit,
+      status: statusValue as PropertyWriteValues['status'],
+      is_verified: isVerified,
+      is_featured: isFeatured,
+      location_details: text('location_details', base?.location_details ?? ''),
+      description: text('description', base?.description ?? ''),
+      features: has('features')
+        ? JSON.stringify(parseStringArray(body.features))
+        : base?.features ?? '[]',
+      image_url: text('image_url', base?.image_url ?? ''),
+      cloudinary_public_id: text('cloudinary_public_id', base?.cloudinary_public_id ?? ''),
+      gallery_urls: has('gallery_urls')
+        ? JSON.stringify(parseStringArray(body.gallery_urls))
+        : base?.gallery_urls ?? '[]',
+    },
+  };
+}
+
+async function listPublicProperties(env: Env, url: URL) {
+  if (!env.DB) {
+    return json({ error: 'Database binding is not configured.' }, 500);
+  }
+
+  const conditions: string[] = [];
+  const bindings: (string | number)[] = [];
+
+  const type = url.searchParams.get('type')?.trim();
+  if (type) {
+    conditions.push('property_type = ?');
+    bindings.push(type);
+  }
+
+  const status = url.searchParams.get('status')?.trim();
+  if (status) {
+    conditions.push('status = ?');
+    bindings.push(status);
+  }
+
+  const maxPrice = url.searchParams.get('maxPricePkr')?.trim();
+  const demand = url.searchParams.get('demand')?.trim();
+  const priceCeiling = maxPrice || demand || '';
+  if (priceCeiling) {
+    const ceiling = maxPrice ? Number(maxPrice) : parseAmountToPkr(demand ?? '', 'Cr');
+    if (ceiling === null || !Number.isFinite(ceiling) || ceiling < 0) {
+      return json({ error: 'Price filter must be a non-negative amount.' }, 400);
+    }
+    conditions.push('price_pkr <= ?');
+    bindings.push(ceiling);
+  }
+
+  const search = url.searchParams.get('search')?.trim();
+  if (search) {
+    conditions.push('(title LIKE ? OR society_name LIKE ? OR location_details LIKE ? OR description LIKE ?)');
+    const needle = `%${search}%`;
+    bindings.push(needle, needle, needle, needle);
+  }
+
+  const where = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+  const society = url.searchParams.get('society')?.trim();
+
+  try {
+    const { results } = await env.DB.prepare(
+      `${PROPERTY_SELECT}${where} ORDER BY is_featured DESC, id DESC`
+    )
+      .bind(...bindings)
+      .all<PropertyRow>();
+    const rows = society ? results.filter((row) => propertyMatchesSociety(row, society)) : results;
+    return json(rows.map(mapPropertyRow));
+  } catch {
+    return json({ error: 'Unable to load properties. Apply the database migrations first.' }, 500);
+  }
+}
+
 async function listPublicSocieties(env: Env) {
   if (!env.DB) {
     return json({ error: 'Database binding (DB) is not configured.' }, 500);
@@ -790,6 +1103,269 @@ async function deleteAdminSociety(db: D1Database, id: number) {
   }
 }
 
+async function sha1Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-1', encoder.encode(value));
+  return toHex(new Uint8Array(digest));
+}
+
+function cloudinarySignedConfig(env: Env) {
+  const cloudName = env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = env.CLOUDINARY_API_SECRET?.trim();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return { cloudName, apiKey, apiSecret };
+}
+
+/** Keeps Cloudinary's actionable diagnosis while retaining a stable fallback. */
+export function cloudinaryErrorText(payload: unknown): string {
+  const fallback = 'Cloudinary upload failed.';
+  if (!payload || typeof payload !== 'object') return fallback;
+
+  const record = payload as Record<string, unknown>;
+  const error = record.error;
+  if (typeof error === 'string' && error.trim()) return error.trim();
+  if (error && typeof error === 'object') {
+    const message = (error as Record<string, unknown>).message;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+  }
+  if (typeof record.message === 'string' && record.message.trim()) return record.message.trim();
+  return fallback;
+}
+
+async function uploadToCloudinary(formData: FormData, env: Env) {
+  const file = formData.get('file') ?? formData.get('image');
+  if (!(file instanceof Blob)) {
+    return json({ error: 'Image file is required.' }, 400);
+  }
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    return json({ error: 'Only JPEG, PNG, WebP, and AVIF images are allowed.' }, 400);
+  }
+  if (file.size > MAX_PROPERTY_IMAGE_BYTES) {
+    return json({ error: 'Image must be 8 MB or smaller.' }, 400);
+  }
+
+  const cloudName = env.CLOUDINARY_CLOUD_NAME?.trim();
+  if (!cloudName) {
+    return json({ error: CLOUDINARY_MISSING_CONFIG_ERROR }, 500);
+  }
+
+  const signed = cloudinarySignedConfig(env);
+  const uploadForm = new FormData();
+  const fileName = 'name' in file && typeof file.name === 'string' ? file.name : 'property-image';
+  uploadForm.append('file', file, fileName);
+  uploadForm.append('folder', CLOUDINARY_FOLDER);
+
+  const requestedPublicId = stringField(Object.fromEntries(formData.entries()), 'public_id').trim();
+  if (requestedPublicId) {
+    uploadForm.append('public_id', requestedPublicId);
+  }
+
+  if (signed) {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signedParams: Record<string, string> = {
+      folder: CLOUDINARY_FOLDER,
+      timestamp: String(timestamp),
+    };
+    if (requestedPublicId) signedParams.public_id = requestedPublicId;
+    const signatureBase =
+      Object.keys(signedParams)
+        .sort()
+        .map((key) => `${key}=${signedParams[key]}`)
+        .join('&') + signed.apiSecret;
+
+    uploadForm.append('api_key', signed.apiKey);
+    uploadForm.append('timestamp', String(timestamp));
+    uploadForm.append('signature', await sha1Hex(signatureBase));
+  } else {
+    const preset = env.CLOUDINARY_UPLOAD_PRESET?.trim();
+    if (!preset) {
+      return json({ error: CLOUDINARY_MISSING_CONFIG_ERROR }, 500);
+    }
+    uploadForm.append('upload_preset', preset);
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      { method: 'POST', body: uploadForm },
+    );
+    const payload: unknown = await response.json();
+    if (!response.ok || !payload || typeof payload !== 'object') {
+      return json({ error: cloudinaryErrorText(payload) }, 502);
+    }
+    const result = payload as Record<string, unknown>;
+    return json({
+      secure_url: typeof result.secure_url === 'string' ? result.secure_url : '',
+      public_id: typeof result.public_id === 'string' ? result.public_id : '',
+      width: Number(result.width ?? 0),
+      height: Number(result.height ?? 0),
+      format: typeof result.format === 'string' ? result.format : '',
+    });
+  } catch (caught) {
+    return json({ error: cloudinaryErrorText(caught) }, 502);
+  }
+}
+
+async function destroyCloudinaryAsset(publicId: string, env: Env): Promise<void> {
+  const signed = cloudinarySignedConfig(env);
+  if (!signed || !publicId) return;
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = await sha1Hex(
+    `public_id=${publicId}&timestamp=${timestamp}${signed.apiSecret}`,
+  );
+  const body = new FormData();
+  body.append('public_id', publicId);
+  body.append('timestamp', String(timestamp));
+  body.append('api_key', signed.apiKey);
+  body.append('signature', signature);
+
+  try {
+    await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/destroy`, {
+      method: 'POST',
+      body,
+    });
+  } catch {
+    // Asset cleanup is best effort; the D1 row deletion must still succeed.
+  }
+}
+
+type WorkerFormData = Awaited<ReturnType<WorkerRequest['formData']>>;
+
+async function toDomFormData(source: WorkerFormData): Promise<FormData> {
+  const converted = new FormData();
+  for (const [key, value] of source.entries()) {
+    if (typeof value === 'string') {
+      converted.append(key, value);
+      continue;
+    }
+    const file = value as unknown as Blob & { name?: string };
+    const bytes = await file.arrayBuffer();
+    converted.append(key, new Blob([bytes], { type: file.type }), file.name ?? 'property-image');
+  }
+  return converted;
+}
+
+async function uploadPropertyImage(request: WorkerRequest, env: Env) {
+  let workerFormData: WorkerFormData;
+  try {
+    workerFormData = await request.formData();
+  } catch {
+    return json({ error: 'Invalid upload request.' }, 400);
+  }
+  return uploadToCloudinary(await toDomFormData(workerFormData), env);
+}
+
+async function listAdminProperties(db: D1Database) {
+  try {
+    const { results } = await db
+      .prepare(`${PROPERTY_SELECT} ORDER BY is_featured DESC, id DESC`)
+      .all<PropertyRow>();
+    return json(results.map(mapPropertyRow));
+  } catch {
+    return json({ error: 'Unable to load properties. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function getPropertyRow(db: D1Database, id: number): Promise<PropertyRow | null> {
+  return db.prepare(`${PROPERTY_SELECT} WHERE id = ?`).bind(id).first<PropertyRow>();
+}
+
+async function requireSocietyExists(db: D1Database, societyId: number | null) {
+  if (societyId === null) return null;
+  const society = await db.prepare('SELECT id FROM SOCIETIES WHERE id = ?').bind(societyId).first<{
+    id: number;
+  }>();
+  return society ?? { error: 'Society not found.' };
+}
+
+async function createAdminProperty(request: WorkerRequest, db: D1Database) {
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: 'Invalid request body' }, 400);
+
+  const parsed = readPropertyValues(body);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+
+  try {
+    const societyCheck = await requireSocietyExists(db, parsed.values.society_id);
+    if (societyCheck && 'error' in societyCheck) {
+      return json({ error: societyCheck.error }, 400);
+    }
+
+    const result = await db
+      .prepare(
+        `INSERT INTO PROPERTIES (${PROPERTY_WRITE_COLUMNS}, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+      )
+      .bind(...propertyValues(parsed.values))
+      .run();
+    const row = await getPropertyRow(db, Number(result.meta.last_row_id));
+    if (!row) return json({ error: 'Unable to load the created property.' }, 500);
+    return json(mapPropertyRow(row), 201);
+  } catch {
+    return json({ error: 'Unable to create property. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function updateAdminProperty(request: WorkerRequest, db: D1Database, id: number) {
+  let existing: PropertyRow | null;
+  try {
+    existing = await getPropertyRow(db, id);
+  } catch {
+    return json({ error: 'Unable to load property. Apply the database migrations first.' }, 500);
+  }
+  if (!existing) return json({ error: 'Property not found.' }, 404);
+
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: 'Invalid request body' }, 400);
+
+  const parsed = readPropertyValues(body, propertyWriteValues(existing));
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+
+  try {
+    if (Object.prototype.hasOwnProperty.call(body, 'society_id')) {
+      const societyCheck = await requireSocietyExists(db, parsed.values.society_id);
+      if (societyCheck && 'error' in societyCheck) {
+        return json({ error: societyCheck.error }, 400);
+      }
+    }
+
+    await db
+      .prepare(
+        `UPDATE PROPERTIES SET
+           title = ?, society_id = ?, society_name = ?, corridor = ?, property_type = ?,
+           plot_size = ?, price_display = ?, price_pkr = ?, demand_unit = ?, status = ?,
+           is_verified = ?, is_featured = ?, location_details = ?, description = ?,
+           features = ?, image_url = ?, cloudinary_public_id = ?, gallery_urls = ?,
+           updated_at = datetime('now')
+         WHERE id = ?`,
+      )
+      .bind(...propertyValues(parsed.values), id)
+      .run();
+    const row = await getPropertyRow(db, id);
+    if (!row) return json({ error: 'Unable to load the updated property.' }, 500);
+    return json(mapPropertyRow(row));
+  } catch {
+    return json({ error: 'Unable to update property.' }, 500);
+  }
+}
+
+async function deleteAdminProperty(db: D1Database, id: number, env: Env) {
+  try {
+    const existing = await getPropertyRow(db, id);
+    if (!existing) return json({ error: 'Property not found.' }, 404);
+
+    if (existing.cloudinary_public_id) {
+      await destroyCloudinaryAsset(existing.cloudinary_public_id, env);
+    }
+
+    await db.prepare('DELETE FROM PROPERTIES WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  } catch {
+    return json({ error: 'Unable to delete property.' }, 500);
+  }
+}
+
 async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
   const auth = await requireAdmin(request, env);
   if (auth instanceof Response) {
@@ -812,6 +1388,28 @@ async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
     }
     if (request.method === 'PUT') return updateAdminSociety(request, db, societyId);
     if (request.method === 'DELETE') return deleteAdminSociety(db, societyId);
+    return methodNotAllowed();
+  }
+
+  if (pathname === '/api/admin/properties') {
+    if (request.method === 'GET') return listAdminProperties(db);
+    if (request.method === 'POST') return createAdminProperty(request, db);
+    return methodNotAllowed();
+  }
+
+  if (pathname === '/api/admin/properties/upload') {
+    if (request.method === 'POST') return uploadPropertyImage(request, env);
+    return methodNotAllowed();
+  }
+
+  const propertyMatch = pathname.match(/^\/api\/admin\/properties\/(\d+)$/);
+  if (propertyMatch) {
+    const propertyId = Number(propertyMatch[1]);
+    if (!Number.isSafeInteger(propertyId) || propertyId <= 0) {
+      return json({ error: 'Invalid property id.' }, 400);
+    }
+    if (request.method === 'PUT') return updateAdminProperty(request, db, propertyId);
+    if (request.method === 'DELETE') return deleteAdminProperty(db, propertyId, env);
     return methodNotAllowed();
   }
 
@@ -1387,6 +1985,13 @@ export default {
           return methodNotAllowed();
         }
         return listPublicSocieties(env);
+      }
+
+      if (pathname === '/api/properties') {
+        if (request.method !== 'GET') {
+          return methodNotAllowed();
+        }
+        return listPublicProperties(env, url);
       }
 
       const table = API_TABLES[pathname];

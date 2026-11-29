@@ -27,5 +27,10 @@
     // Password reset email via Resend (secrets):
     //   wrangler secret put RESEND_API_KEY
     // Optional plain var: FROM_EMAIL (defaults to onboarding@resend.dev)
+    // Cloudinary property uploads (secrets; no values belong in this file):
+    //   wrangler secret put CLOUDINARY_CLOUD_NAME
+    //   wrangler secret put CLOUDINARY_API_KEY
+    //   wrangler secret put CLOUDINARY_API_SECRET
+    // Optional unsigned fallback: wrangler secret put CLOUDINARY_UPLOAD_PRESET
   }
 }

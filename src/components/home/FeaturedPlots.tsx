@@ -2,19 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PlotCard from '@/components/home/PlotCard';
 import PlotDetailsModal from '@/components/home/PlotDetailsModal';
 import Icon from '@/components/ui/Icon';
-import {
-  LISTINGS,
-  PLOT_FILTERS,
-  demandToLabel,
-  demandToPkr,
-  getListingPricePkr,
-  type DemandInput,
-  type Listing,
-  type PlotFilter,
-} from '@/data/siteContent';
-import { listingMatchesSociety } from '@/lib/societies';
+import { PLOT_FILTERS, demandToLabel, type DemandInput, type PlotFilter } from '@/data/siteContent';
+import { propertyMatchesPlotFilter } from '@/lib/propertyFormat';
+import type { Property } from '@/lib/properties';
 
 type ActiveFilter = 'all' | PlotFilter;
+
+export interface FeaturedPlotFilters {
+  society: string;
+  type: string;
+  demand: DemandInput;
+}
 
 const CAROUSEL_GAP = 16;
 
@@ -24,30 +22,37 @@ function getCarouselStep(track: HTMLDivElement): number {
 }
 
 interface FeaturedPlotsProps {
-  demand: DemandInput;
-  societyFilter: string;
-  onClearSocietyFilter: () => void;
+  properties: Property[];
+  loading: boolean;
+  error: string;
+  filters: FeaturedPlotFilters;
+  onClearSociety: () => void;
+  onClearDemand: () => void;
+  onClearType: () => void;
 }
 
-export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFilter }: FeaturedPlotsProps) {
+export default function FeaturedPlots({
+  properties,
+  loading,
+  error,
+  filters,
+  onClearSociety,
+  onClearDemand,
+  onClearType,
+}: FeaturedPlotsProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
-  const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(true);
   const [activePage, setActivePage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
   const [perView, setPerView] = useState(1);
 
-  const budgetPkr = demandToPkr(demand);
-  const visibleListings = LISTINGS.filter((listing) => {
-    if (societyFilter && !listingMatchesSociety(listing.society, societyFilter)) return false;
-    if (activeFilter !== 'all' && !listing.filters.includes(activeFilter)) return false;
-    if (budgetPkr === null) return true;
-    const price = getListingPricePkr(listing.price);
-    // Treat the typed amount as "up to or around" the budget with a small overage.
-    return price === null || price <= budgetPkr * 1.15;
-  });
+  const visibleProperties = properties.filter(
+    (property) => activeFilter === 'all' || propertyMatchesPlotFilter(property, activeFilter),
+  );
+  const hasDemand = filters.demand.amount.trim().length > 0;
 
   const updateCarouselState = useCallback(() => {
     const track = trackRef.current;
@@ -57,7 +62,7 @@ export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFil
     const scrollLeft = track.scrollLeft;
     const step = getCarouselStep(track);
     const cardsPerView = step > 0 ? Math.max(1, Math.floor((track.clientWidth + CAROUSEL_GAP) / step)) : 1;
-    const pages = Math.max(1, Math.ceil(visibleListings.length / cardsPerView));
+    const pages = Math.max(1, Math.ceil(visibleProperties.length / cardsPerView));
     const page = maxScrollLeft > 0 ? Math.min(pages - 1, Math.round((scrollLeft / maxScrollLeft) * (pages - 1))) : 0;
 
     setPerView(cardsPerView);
@@ -65,7 +70,7 @@ export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFil
     setActivePage(page);
     setCanScrollPrev(scrollLeft > 4);
     setCanScrollNext(scrollLeft < maxScrollLeft - 4);
-  }, [visibleListings.length]);
+  }, [visibleProperties.length]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -87,7 +92,7 @@ export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFil
 
     track.scrollTo({ left: 0, behavior: 'smooth' });
     setActivePage(0);
-  }, [activeFilter, budgetPkr, societyFilter]);
+  }, [activeFilter, filters.society, filters.type, filters.demand.amount, filters.demand.unit]);
 
   const scrollToPage = (page: number) => {
     const track = trackRef.current;
@@ -115,7 +120,7 @@ export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFil
     <section id="listings" className="w-full px-space-md py-space-md flex flex-col gap-space-md scroll-mt-16">
       <div className="flex items-end justify-between gap-space-md">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="font-label-kicker text-label-kicker text-primary uppercase">CURATED LAND PORTFOLIOS</span>
+          <span className="font-label-kicker text-label-kicker text-primary uppercase">VERIFIED LIVE INVENTORY</span>
           <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
             Featured Karachi Plots for Investment &amp; Construction
           </h2>
@@ -164,56 +169,76 @@ export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFil
         })}
       </div>
 
-      {societyFilter ? (
+      {filters.society || filters.type || hasDemand ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-label-kicker text-[10px] uppercase tracking-[0.12em] text-[#E5C158]">
-            <Icon name="location_on" className="text-[14px]" />
-            {societyFilter}
-          </span>
-          <button
-            type="button"
-            onClick={onClearSocietyFilter}
-            className="font-label-md text-[11px] uppercase tracking-[0.08em] text-[#C9B98F] underline underline-offset-4 transition-colors hover:text-[#F5F1E8]"
-          >
-            Clear society
-          </button>
+          {filters.society ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-label-kicker text-[10px] uppercase tracking-[0.12em] text-[#E5C158]">
+              <Icon name="location_on" className="text-[14px]" />
+              {filters.society}
+              <button type="button" aria-label="Clear society filter" onClick={onClearSociety} className="ml-1 text-[#F5F1E8]">
+                <Icon name="close" className="text-[13px]" />
+              </button>
+            </span>
+          ) : null}
+          {filters.type ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/5 px-3 py-1 font-label-kicker text-[10px] uppercase tracking-[0.12em] text-[#C9B98F]">
+              {filters.type}
+              <button type="button" aria-label="Clear property type filter" onClick={onClearType} className="ml-1 text-[#F5F1E8]">
+                <Icon name="close" className="text-[13px]" />
+              </button>
+            </span>
+          ) : null}
+          {hasDemand ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/5 px-3 py-1 font-label-kicker text-[10px] uppercase tracking-[0.12em] text-[#C9B98F]">
+              <Icon name="payments" className="text-[14px]" />
+              Up to {demandToLabel(filters.demand)}
+              <button type="button" aria-label="Clear demand filter" onClick={onClearDemand} className="ml-1 text-[#F5F1E8]">
+                <Icon name="close" className="text-[13px]" />
+              </button>
+            </span>
+          ) : null}
         </div>
       ) : null}
 
-      {budgetPkr !== null ? (
-        <div className="flex items-center gap-2 font-label-kicker text-[10px] uppercase tracking-[0.14em] text-[#C9B98F]">
-          <Icon name="payments" className="text-[15px] text-[#D4AF37]" />
-          <span>Matching plots around {demandToLabel(demand)}</span>
+      {error ? (
+        <div role="status" className="font-body-sm text-body-sm text-[#E5C158]">
+          Live inventory is unavailable right now — showing verified offline listings.
         </div>
       ) : null}
 
-      {visibleListings.length === 0 ? (
+      {loading ? (
+        <div className="flex gap-4 overflow-hidden" aria-label="Loading properties">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="h-72 w-[86%] shrink-0 animate-pulse rounded-xl bg-surface-container sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]" />
+          ))}
+        </div>
+      ) : visibleProperties.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant">
-          No plots match this selection. Clear the society filter or Demand Range to see all verified inventory.
+          No plots match this selection. Clear a filter above to see all verified inventory.
         </p>
-      ) : null}
+      ) : (
+        <div
+          ref={trackRef}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Featured Karachi plots"
+          tabIndex={0}
+          className="no-scrollbar flex snap-x snap-mandatory scroll-smooth items-stretch gap-4 overflow-x-auto overscroll-x-contain py-2 focus:outline-none"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {visibleProperties.map((property) => (
+            <div
+              key={property.id}
+              data-carousel-card
+              className="flex min-w-0 w-[86%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)]"
+            >
+              <PlotCard property={property} onOpenDetails={setSelectedProperty} />
+            </div>
+          ))}
+        </div>
+      )}
 
-      <div
-        ref={trackRef}
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="Featured Karachi plots"
-        tabIndex={0}
-        className="no-scrollbar flex snap-x snap-mandatory scroll-smooth items-stretch gap-4 overflow-x-auto overscroll-x-contain py-2 focus:outline-none"
-        style={{ WebkitOverflowScrolling: 'touch' }}
-      >
-        {visibleListings.map((listing) => (
-          <div
-            key={listing.id}
-            data-carousel-card
-            className="flex min-w-0 w-[86%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)]"
-          >
-            <PlotCard listing={listing} onOpenDetails={setSelectedListing} />
-          </div>
-        ))}
-      </div>
-
-      {pageCount > 1 && (
+      {pageCount > 1 && !loading && visibleProperties.length > 0 ? (
         <div className="flex items-center justify-center gap-1.5" aria-label="Carousel pagination">
           {Array.from({ length: pageCount }, (_, page) => (
             <button
@@ -228,11 +253,11 @@ export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFil
             />
           ))}
         </div>
-      )}
+      ) : null}
 
-      {selectedListing && (
-        <PlotDetailsModal listing={selectedListing} onClose={() => setSelectedListing(null)} />
-      )}
+      {selectedProperty ? (
+        <PlotDetailsModal property={selectedProperty} onClose={() => setSelectedProperty(null)} />
+      ) : null}
     </section>
   );
 }

@@ -1,33 +1,35 @@
-import { useEffect, useState } from 'react';
 import LuxuryDropdown from '@/components/ui/LuxuryDropdown';
 import Icon from '@/components/ui/Icon';
-import { IMAGES, PROPERTY_TYPE_OPTIONS, SOCIETY_OPTIONS, demandToLabel, type DemandInput, whatsappLink } from '@/data/siteContent';
+import { IMAGES, PROPERTY_TYPE_OPTIONS, SOCIETY_OPTIONS, type DemandInput } from '@/data/siteContent';
 import { societyLabel, type Society } from '@/lib/societies';
+import type { QuickFinderSelection } from '@/lib/properties';
 
 interface HeroSectionProps {
   demand: DemandInput;
   onDemandChange: (demand: DemandInput) => void;
   societies: Society[];
   societiesError: string;
+  society: string;
+  onSocietyChange: (society: string) => void;
+  propertyType: string;
+  onPropertyTypeChange: (propertyType: string) => void;
+  onSearch: (selection: QuickFinderSelection) => void;
 }
 
-export default function HeroSection({ demand, onDemandChange, societies, societiesError }: HeroSectionProps) {
-  const [society, setSociety] = useState('');
-  const [propertyType, setPropertyType] = useState(PROPERTY_TYPE_OPTIONS[0]);
-
+export default function HeroSection({
+  demand,
+  onDemandChange,
+  societies,
+  societiesError,
+  society,
+  onSocietyChange,
+  propertyType,
+  onPropertyTypeChange,
+  onSearch,
+}: HeroSectionProps) {
   const societyOptions = societiesError
     ? SOCIETY_OPTIONS
     : societies.map((item) => societyLabel(item));
-
-  useEffect(() => {
-    if (societyOptions.length > 0 && !societyOptions.includes(society)) {
-      setSociety(societyOptions[0]);
-    }
-  }, [societyOptions, society]);
-
-  const searchMessage = `Hello Yazdani Enterprises, I am looking for a ${propertyType} in ${
-    society || 'a verified Karachi society'
-  } within ${demandToLabel(demand)}`;
 
   return (
     <section id="top" className="relative w-full px-space-md pt-4 sm:pt-space-lg pb-8 sm:pb-space-xl overflow-visible">
@@ -72,7 +74,7 @@ export default function HeroSection({ demand, onDemandChange, societies, societi
             icon="location_on"
             options={societyOptions}
             value={society}
-            onChange={setSociety}
+            onChange={onSocietyChange}
           />
           <LuxuryDropdown
             id="hero-property-type"
@@ -80,7 +82,7 @@ export default function HeroSection({ demand, onDemandChange, societies, societi
             icon="home_pin"
             options={PROPERTY_TYPE_OPTIONS}
             value={propertyType}
-            onChange={setPropertyType}
+            onChange={onPropertyTypeChange}
           />
 
           <div className="flex min-w-0 flex-col">
@@ -124,15 +126,14 @@ export default function HeroSection({ demand, onDemandChange, societies, societi
             </div>
           </div>
 
-          <a
-            href={whatsappLink(searchMessage)}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => onSearch({ society, propertyType, demand })}
             className="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5C158]/40 bg-[#D4AF37] font-label-md text-[12px] font-bold uppercase tracking-[0.16em] text-[#0B0B0C] transition-colors duration-200 hover:bg-[#C9A32E] active:scale-[0.985] active:bg-[#B89124]"
           >
             <Icon name="search" className="text-[20px]" />
             <span>Search Verified Plots</span>
-          </a>
+          </button>
         </div>
       </div>
     </section>
