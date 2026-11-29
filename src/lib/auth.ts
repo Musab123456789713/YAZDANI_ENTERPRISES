@@ -21,7 +21,7 @@ interface AuthResponse {
   user: AuthUser;
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
 
   try {
@@ -64,7 +64,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export function signIn(email: string, password: string) {
-  return request<AuthResponse>('/api/auth/login', {
+  return apiRequest<AuthResponse>('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -72,7 +72,7 @@ export function signIn(email: string, password: string) {
 }
 
 export function signUp(fullName: string, email: string, password: string) {
-  return request<AuthResponse>('/api/auth/register', {
+  return apiRequest<AuthResponse>('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ full_name: fullName, email, password }),
@@ -80,7 +80,7 @@ export function signUp(fullName: string, email: string, password: string) {
 }
 
 export function requestPasswordReset(email: string) {
-  return request<{ ok: boolean; message: string }>('/api/auth/forgot-password', {
+  return apiRequest<{ ok: boolean; message: string }>('/api/auth/forgot-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
@@ -88,7 +88,7 @@ export function requestPasswordReset(email: string) {
 }
 
 export function resetPassword(token: string, password: string, confirmPassword: string) {
-  return request<{ ok: boolean; message: string }>('/api/auth/reset-password', {
+  return apiRequest<{ ok: boolean; message: string }>('/api/auth/reset-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, password, confirmPassword }),
@@ -96,19 +96,19 @@ export function resetPassword(token: string, password: string, confirmPassword: 
 }
 
 export function signOut() {
-  return request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+  return apiRequest<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
 }
 
 export function getAuthenticatedUser() {
-  return request<AuthResponse>('/api/auth/me');
+  return apiRequest<AuthResponse>('/api/auth/me');
 }
 
 export function getAdminUsers() {
-  return request<ManagedUser[]>('/api/admin/users');
+  return apiRequest<ManagedUser[]>('/api/admin/users');
 }
 
 export function updateAdminUser(id: number, changes: { role?: UserRole; is_active?: 0 | 1 }) {
-  return request<ManagedUser>(`/api/admin/users/${id}`, {
+  return apiRequest<ManagedUser>(`/api/admin/users/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(changes),
@@ -116,5 +116,5 @@ export function updateAdminUser(id: number, changes: { role?: UserRole; is_activ
 }
 
 export function deleteAdminUser(id: number) {
-  return request<{ ok: boolean }>(`/api/admin/users/${id}`, { method: 'DELETE' });
+  return apiRequest<{ ok: boolean }>(`/api/admin/users/${id}`, { method: 'DELETE' });
 }

@@ -17,6 +17,7 @@ export default function LuxuryDropdown({ id, label, icon, options, value, onChan
   const triggerRef = useRef<HTMLButtonElement>(null);
   const labelId = `${id}-label`;
   const listId = `${id}-listbox`;
+  const disabled = options.length === 0;
 
   useEffect(() => {
     if (!open) return;
@@ -42,6 +43,10 @@ export default function LuxuryDropdown({ id, label, icon, options, value, onChan
   }, [open]);
 
   useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useEffect(() => {
     if (open) setActiveIndex(Math.max(0, options.indexOf(value)));
   }, [open, options, value]);
 
@@ -54,6 +59,7 @@ export default function LuxuryDropdown({ id, label, icon, options, value, onChan
   }
 
   function handleTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (disabled) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) {
@@ -91,15 +97,16 @@ export default function LuxuryDropdown({ id, label, icon, options, value, onChan
           aria-controls={open ? listId : undefined}
           aria-labelledby={`${labelId} ${id}-value`}
           aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
+          disabled={disabled}
           onClick={() => setOpen((current) => !current)}
           onKeyDown={handleTriggerKeyDown}
-          className={`flex h-12 w-full items-center gap-2.5 rounded-xl border bg-[#141414] px-3.5 text-left transition-colors focus:border-[#D4AF37]/60 focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/30 ${
+          className={`flex h-12 w-full items-center gap-2.5 rounded-xl border bg-[#141414] px-3.5 text-left transition-colors focus:border-[#D4AF37]/60 focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/30 disabled:cursor-not-allowed disabled:opacity-60 ${
             open ? 'border-[#D4AF37]/60' : 'border-white/10 hover:border-[#D4AF37]/35'
           }`}
         >
           <Icon name={icon} className="shrink-0 text-[19px] text-[#D4AF37]" />
           <span id={`${id}-value`} className="min-w-0 flex-1 truncate font-body-md text-[13px] text-[#F5F1E8]">
-            {value}
+            {disabled ? 'No active societies' : value}
           </span>
           <Icon
             name="expand_more"

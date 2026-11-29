@@ -1,25 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import LuxuryDropdown from '@/components/ui/LuxuryDropdown';
 import Icon from '@/components/ui/Icon';
-import {
-  IMAGES,
-  PROPERTY_TYPE_OPTIONS,
-  SOCIETY_OPTIONS,
-  demandToLabel,
-  type DemandInput,
-  whatsappLink,
-} from '@/data/siteContent';
+import { IMAGES, PROPERTY_TYPE_OPTIONS, SOCIETY_OPTIONS, demandToLabel, type DemandInput, whatsappLink } from '@/data/siteContent';
+import { societyLabel, type Society } from '@/lib/societies';
 
 interface HeroSectionProps {
   demand: DemandInput;
   onDemandChange: (demand: DemandInput) => void;
+  societies: Society[];
+  societiesError: string;
 }
 
-export default function HeroSection({ demand, onDemandChange }: HeroSectionProps) {
-  const [society, setSociety] = useState(SOCIETY_OPTIONS[0]);
+export default function HeroSection({ demand, onDemandChange, societies, societiesError }: HeroSectionProps) {
+  const [society, setSociety] = useState('');
   const [propertyType, setPropertyType] = useState(PROPERTY_TYPE_OPTIONS[0]);
 
-  const searchMessage = `Hello Yazdani Enterprises, I am looking for a ${propertyType} in ${society} within ${demandToLabel(demand)}`;
+  const societyOptions = societiesError
+    ? SOCIETY_OPTIONS
+    : societies.map((item) => societyLabel(item));
+
+  useEffect(() => {
+    if (societyOptions.length > 0 && !societyOptions.includes(society)) {
+      setSociety(societyOptions[0]);
+    }
+  }, [societyOptions, society]);
+
+  const searchMessage = `Hello Yazdani Enterprises, I am looking for a ${propertyType} in ${
+    society || 'a verified Karachi society'
+  } within ${demandToLabel(demand)}`;
 
   return (
     <section id="top" className="relative w-full px-space-md pt-space-lg pb-space-xl overflow-visible">
@@ -63,7 +71,7 @@ export default function HeroSection({ demand, onDemandChange }: HeroSectionProps
               id="hero-society"
               label="Society / Corridor"
               icon="location_on"
-              options={SOCIETY_OPTIONS}
+              options={societyOptions}
               value={society}
               onChange={setSociety}
             />

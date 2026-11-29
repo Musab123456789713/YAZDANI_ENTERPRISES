@@ -4,6 +4,7 @@ import BottomNav from '@/components/layout/BottomNav';
 import SiteHeader from '@/components/layout/SiteHeader';
 import FeaturedPlots from '@/components/home/FeaturedPlots';
 import HeroSection from '@/components/home/HeroSection';
+import SocietyDetailsModal from '@/components/home/SocietyDetailsModal';
 import { LegalAdvisory, SocietiesList, TourCta } from '@/components/home/SocietiesAndLegal';
 import { TrustIndicators } from '@/components/home/TrustAndStats';
 import AdminDashboard from '@/components/auth/AdminDashboard';
@@ -11,6 +12,7 @@ import AuthPage from '@/components/auth/AuthPage';
 import ResetPasswordPage from '@/components/auth/ResetPasswordPage';
 import { getAuthenticatedUser, type AuthUser } from '@/lib/auth';
 import type { DemandInput } from '@/data/siteContent';
+import { FALLBACK_SOCIETIES, getPublicSocieties, type Society } from '@/lib/societies';
 
 function AdminRoute() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -50,20 +52,77 @@ function AdminRoute() {
 
 function PublicSite() {
   const [demand, setDemand] = useState<DemandInput>({ amount: '', unit: 'Cr' });
+  const [societies, setSocieties] = useState<Society[]>([]);
+  const [societiesLoading, setSocietiesLoading] = useState(true);
+  const [societiesError, setSocietiesError] = useState('');
+  const [selectedSociety, setSelectedSociety] = useState<Society | null>(null);
+  const [societyFilter, setSocietyFilter] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    getPublicSocieties()
+      .then((data) => {
+        if (!active) return;
+        setSocieties(data);
+        setSocietiesError('');
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setSocieties(FALLBACK_SOCIETIES);
+        setSocietiesError(caught instanceof Error ? caught.message : 'Unable to load societies.');
+      })
+      .finally(() => {
+        if (active) setSocietiesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleViewMatchingPlots(society: Society) {
+    setSocietyFilter(society.name);
+    setSelectedSociety(null);
+    window.setTimeout(() => {
+      document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container">
       <SiteHeader />
       <main className="flex flex-col relative w-full pt-16 bg-surface">
-        <HeroSection demand={demand} onDemandChange={setDemand} />
+        <HeroSection
+          demand={demand}
+          onDemandChange={setDemand}
+          societies={societies}
+          societiesError={societiesError}
+        />
         <TrustIndicators />
-        <FeaturedPlots demand={demand} />
-        <SocietiesList />
+        <FeaturedPlots
+          demand={demand}
+          societyFilter={societyFilter}
+          onClearSocietyFilter={() => setSocietyFilter('')}
+        />
+        <SocietiesList
+          societies={societies}
+          loading={societiesLoading}
+          error={societiesError}
+          onSelect={setSelectedSociety}
+        />
         <LegalAdvisory />
         <TourCta />
       </main>
       <SiteFooter />
       <BottomNav />
+      {selectedSociety ? (
+        <SocietyDetailsModal
+          society={selectedSociety}
+          onClose={() => setSelectedSociety(null)}
+          onViewMatchingPlots={handleViewMatchingPlots}
+        />
+      ) : null}
     </div>
   );
 }

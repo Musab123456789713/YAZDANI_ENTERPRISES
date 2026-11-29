@@ -40,6 +40,39 @@ interface AuthContext {
   db: D1Database;
 }
 
+interface SocietyRow {
+  id: number;
+  name: string;
+  subtitle: string;
+  active_plots_label: string;
+  icon_name: string;
+  overview: string;
+  highlights: string;
+  price_range: string;
+  development_status: string;
+  display_order: number;
+  is_active: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface Society extends Omit<SocietyRow, 'highlights'> {
+  highlights: string[];
+}
+
+interface SocietyWriteValues {
+  name: string;
+  subtitle: string;
+  active_plots_label: string;
+  icon_name: string;
+  overview: string;
+  highlights: string;
+  price_range: string;
+  development_status: string;
+  display_order: number;
+  is_active: 0 | 1;
+}
+
 interface GoogleLookupUser extends AuthUser {
   is_active: number;
   google_id: string | null;
@@ -69,13 +102,18 @@ interface SessionPayload {
   exp: number;
 }
 
-type ApiTable = 'SOCIETIES' | 'PROPERTIES' | 'INQUIRIES';
+type ApiTable = 'PROPERTIES' | 'INQUIRIES';
 
 const API_TABLES: Record<string, ApiTable> = {
-  '/api/societies': 'SOCIETIES',
   '/api/properties': 'PROPERTIES',
   '/api/inquiries': 'INQUIRIES',
 };
+
+const SOCIETY_COLUMNS =
+  'id, name, subtitle, active_plots_label, icon_name, overview, highlights, price_range, development_status, display_order, is_active, created_at, updated_at';
+const SOCIETY_SELECT = `SELECT ${SOCIETY_COLUMNS} FROM SOCIETIES`;
+const SOCIETY_WRITE_COLUMNS =
+  'name, subtitle, active_plots_label, icon_name, overview, highlights, price_range, development_status, display_order, is_active';
 
 const SESSION_COOKIE = 'yazdani_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -517,6 +555,241 @@ async function deleteAdminUser(db: D1Database, requester: AuthUser, targetId: nu
   return json({ ok: true });
 }
 
+function parseSocietyHighlights(value: unknown): string[] {
+  let raw: unknown[] = [];
+  if (Array.isArray(value)) {
+    raw = value;
+  } else if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      raw = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      raw = [];
+    }
+  }
+  return raw
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function mapSocietyRow(row: SocietyRow): Society {
+  return { ...row, highlights: parseSocietyHighlights(row.highlights) };
+}
+
+function societyWriteValues(row: SocietyRow): SocietyWriteValues {
+  return {
+    name: row.name,
+    subtitle: row.subtitle,
+    active_plots_label: row.active_plots_label,
+    icon_name: row.icon_name,
+    overview: row.overview,
+    highlights: JSON.stringify(parseSocietyHighlights(row.highlights)),
+    price_range: row.price_range,
+    development_status: row.development_status,
+    display_order: row.display_order,
+    is_active: Number(row.is_active) === 1 ? 1 : 0,
+  };
+}
+
+function parseIntegerValue(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isInteger(value)) return value;
+  if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) return Number(value.trim());
+  return null;
+}
+
+function parseActiveValue(value: unknown): 0 | 1 | null {
+  if (value === 0 || value === 1 || value === true || value === false) return Number(value) as 0 | 1;
+  const parsed = parseIntegerValue(value);
+  return parsed === 0 || parsed === 1 ? parsed : null;
+}
+
+type SocietyValuesResult = { ok: true; values: SocietyWriteValues } | { ok: false; error: string };
+
+function readSocietyValues(body: Record<string, unknown>, base?: SocietyWriteValues): SocietyValuesResult {
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
+  const fallback = (key: string, defaultValue: string) => {
+    const value = base ? base[key as keyof SocietyWriteValues] : undefined;
+    return typeof value === 'string' ? value : defaultValue;
+  };
+  const text = (key: string, defaultValue: string) =>
+    has(key) ? stringField(body, key).trim() : fallback(key, defaultValue);
+
+  const name = text('name', '');
+  const subtitle = text('subtitle', '');
+  const activePlotsLabel = text('active_plots_label', '');
+  if (!name) return { ok: false, error: 'Society name is required.' };
+  if (!subtitle) return { ok: false, error: 'Corridor is required.' };
+  if (!activePlotsLabel) return { ok: false, error: 'Active plots label is required.' };
+
+  let displayOrder = base?.display_order ?? 0;
+  if (has('display_order')) {
+    const parsed = parseIntegerValue(body.display_order);
+    if (parsed === null) return { ok: false, error: 'Display order must be a whole number.' };
+    displayOrder = parsed;
+  }
+
+  let isActive = base?.is_active ?? 1;
+  if (has('is_active')) {
+    const parsed = parseActiveValue(body.is_active);
+    if (parsed === null) return { ok: false, error: 'is_active must be 1 or 0.' };
+    isActive = parsed;
+  }
+
+  return {
+    ok: true,
+    values: {
+      name,
+      subtitle,
+      active_plots_label: activePlotsLabel,
+      icon_name: text('icon_name', 'building') || 'building',
+      overview: text('overview', ''),
+      highlights: has('highlights')
+        ? JSON.stringify(parseSocietyHighlights(body.highlights))
+        : fallback('highlights', '[]'),
+      price_range: text('price_range', ''),
+      development_status: text('development_status', 'Possession & Leasing Open') || 'Possession & Leasing Open',
+      display_order: displayOrder,
+      is_active: isActive,
+    },
+  };
+}
+
+function societyValues(values: SocietyWriteValues): (string | number)[] {
+  return [
+    values.name,
+    values.subtitle,
+    values.active_plots_label,
+    values.icon_name,
+    values.overview,
+    values.highlights,
+    values.price_range,
+    values.development_status,
+    values.display_order,
+    values.is_active,
+  ];
+}
+
+async function listPublicSocieties(env: Env) {
+  if (!env.DB) {
+    return json({ error: 'Database binding (DB) is not configured.' }, 500);
+  }
+  try {
+    const { results } = await env.DB.prepare(
+      `${SOCIETY_SELECT} WHERE is_active = 1 ORDER BY display_order ASC, id ASC`
+    ).all<SocietyRow>();
+    return json(results.map(mapSocietyRow));
+  } catch {
+    return json({ error: 'Unable to load societies. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function listAdminSocieties(db: D1Database) {
+  try {
+    const { results } = await db
+      .prepare(`${SOCIETY_SELECT} ORDER BY display_order ASC, id ASC`)
+      .all<SocietyRow>();
+    return json(results.map(mapSocietyRow));
+  } catch {
+    return json({ error: 'Unable to load societies. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function createAdminSociety(request: WorkerRequest, db: D1Database) {
+  const body = await readJsonBody(request);
+  if (!body) {
+    return json({ error: 'Invalid request body' }, 400);
+  }
+  const parsed = readSocietyValues(body);
+  if (!parsed.ok) {
+    return json({ error: parsed.error }, 400);
+  }
+
+  try {
+    const result = await db
+      .prepare(
+        `INSERT INTO SOCIETIES (${SOCIETY_WRITE_COLUMNS}, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+      )
+      .bind(...societyValues(parsed.values))
+      .run();
+    const row = await db
+      .prepare(`${SOCIETY_SELECT} WHERE id = ?`)
+      .bind(Number(result.meta.last_row_id))
+      .first<SocietyRow>();
+    if (!row) {
+      return json({ error: 'Unable to load the created society.' }, 500);
+    }
+    return json(mapSocietyRow(row), 201);
+  } catch (caught) {
+    if (isDuplicateEmailError(caught)) {
+      return json({ error: 'A society with this name already exists.' }, 409);
+    }
+    return json({ error: 'Unable to create society. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function getSocietyRow(db: D1Database, id: number): Promise<SocietyRow | null> {
+  return db.prepare(`${SOCIETY_SELECT} WHERE id = ?`).bind(id).first<SocietyRow>();
+}
+
+async function updateAdminSociety(request: WorkerRequest, db: D1Database, id: number) {
+  let existing: SocietyRow | null;
+  try {
+    existing = await getSocietyRow(db, id);
+  } catch {
+    return json({ error: 'Unable to load society. Apply the database migrations first.' }, 500);
+  }
+  if (!existing) {
+    return json({ error: 'Society not found.' }, 404);
+  }
+
+  const body = await readJsonBody(request);
+  if (!body) {
+    return json({ error: 'Invalid request body' }, 400);
+  }
+  const parsed = readSocietyValues(body, societyWriteValues(existing));
+  if (!parsed.ok) {
+    return json({ error: parsed.error }, 400);
+  }
+
+  try {
+    await db
+      .prepare(
+        `UPDATE SOCIETIES SET
+           name = ?, subtitle = ?, active_plots_label = ?, icon_name = ?, overview = ?,
+           highlights = ?, price_range = ?, development_status = ?, display_order = ?,
+           is_active = ?, updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .bind(...societyValues(parsed.values), id)
+      .run();
+    const row = await getSocietyRow(db, id);
+    if (!row) {
+      return json({ error: 'Unable to load the updated society.' }, 500);
+    }
+    return json(mapSocietyRow(row));
+  } catch (caught) {
+    if (isDuplicateEmailError(caught)) {
+      return json({ error: 'A society with this name already exists.' }, 409);
+    }
+    return json({ error: 'Unable to update society.' }, 500);
+  }
+}
+
+async function deleteAdminSociety(db: D1Database, id: number) {
+  try {
+    const existing = await getSocietyRow(db, id);
+    if (!existing) {
+      return json({ error: 'Society not found.' }, 404);
+    }
+    await db.prepare('DELETE FROM SOCIETIES WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  } catch {
+    return json({ error: 'Unable to delete society.' }, 500);
+  }
+}
+
 async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
   const auth = await requireAdmin(request, env);
   if (auth instanceof Response) {
@@ -525,16 +798,33 @@ async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
 
   const { db, user } = auth;
 
+  if (pathname === '/api/admin/societies') {
+    if (request.method === 'GET') return listAdminSocieties(db);
+    if (request.method === 'POST') return createAdminSociety(request, db);
+    return methodNotAllowed();
+  }
+
+  const societyMatch = pathname.match(/^\/api\/admin\/societies\/(\d+)$/);
+  if (societyMatch) {
+    const societyId = Number(societyMatch[1]);
+    if (!Number.isSafeInteger(societyId) || societyId <= 0) {
+      return json({ error: 'Invalid society id.' }, 400);
+    }
+    if (request.method === 'PUT') return updateAdminSociety(request, db, societyId);
+    if (request.method === 'DELETE') return deleteAdminSociety(db, societyId);
+    return methodNotAllowed();
+  }
+
   if (pathname === '/api/admin/users') {
     return request.method === 'GET' ? listAdminUsers(db) : methodNotAllowed();
   }
 
-  const match = pathname.match(/^\/api\/admin\/users\/(\d+)$/);
-  if (!match) {
+  const userMatch = pathname.match(/^\/api\/admin\/users\/(\d+)$/);
+  if (!userMatch) {
     return json({ error: 'Not found' }, 404);
   }
 
-  const targetId = Number(match[1]);
+  const targetId = Number(userMatch[1]);
   if (!Number.isSafeInteger(targetId) || targetId <= 0) {
     return json({ error: 'Invalid user id.' }, 400);
   }
@@ -1090,6 +1380,13 @@ export default {
           return methodNotAllowed();
         }
         return json({ ok: true, dbConnected: Boolean(env.DB) });
+      }
+
+      if (pathname === '/api/societies') {
+        if (request.method !== 'GET') {
+          return methodNotAllowed();
+        }
+        return listPublicSocieties(env);
       }
 
       const table = API_TABLES[pathname];

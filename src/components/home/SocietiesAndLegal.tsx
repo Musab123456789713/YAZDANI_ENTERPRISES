@@ -1,7 +1,15 @@
 import Icon from '@/components/ui/Icon';
-import { CONTACT, SOCIETIES, whatsappLink } from '@/data/siteContent';
+import { CONTACT, whatsappLink } from '@/data/siteContent';
+import type { Society } from '@/lib/societies';
 
-export function SocietiesList() {
+interface SocietiesListProps {
+  societies: Society[];
+  loading: boolean;
+  error: string;
+  onSelect: (society: Society) => void;
+}
+
+export function SocietiesList({ societies, loading, error, onSelect }: SocietiesListProps) {
   return (
     <section id="societies" className="w-full px-space-md py-space-lg bg-surface-container-lowest flex flex-col gap-space-md scroll-mt-16">
       <div className="flex flex-col gap-1">
@@ -15,27 +23,57 @@ export function SocietiesList() {
         </p>
       </div>
 
+      {error ? (
+        <p className="font-body-sm text-body-sm text-[#C9B98F]">
+          Live society inventory is unavailable right now. Showing verified highlights instead.
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-space-xs">
-        {SOCIETIES.map((society) => (
-          <a
-            key={society.name}
-            href={whatsappLink(`Hello, I would like details on ${society.name}`)}
-            target="_blank"
-            rel="noreferrer"
-            className="group p-space-sm rounded-xl bg-surface-container flex items-center justify-between gap-space-sm hover:bg-surface-container-high transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 shrink-0 rounded-lg bg-secondary-container/40 text-primary flex items-center justify-center">
-                <Icon name={society.icon} className="text-[22px]" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="font-title-md text-title-md text-on-surface font-semibold">{society.name}</span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant">{society.detail}</span>
-              </div>
+        {loading ? (
+          Array.from({ length: 5 }, (_, index) => (
+            <div
+              key={`skeleton-${index}`}
+              className="flex animate-pulse items-center gap-3 rounded-xl border border-white/[0.05] bg-surface-container p-space-sm"
+            >
+              <span className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.08]" />
+              <span className="flex flex-1 flex-col gap-2">
+                <span className="h-3.5 w-2/5 rounded bg-white/[0.08]" />
+                <span className="h-3 w-3/5 rounded bg-white/[0.05]" />
+              </span>
             </div>
-            <Icon name="chevron_right" className="text-primary text-[20px] transition-transform duration-300 group-hover:translate-x-1" />
-          </a>
-        ))}
+          ))
+        ) : societies.length === 0 ? (
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
+            No active societies have been published yet.
+          </p>
+        ) : (
+          societies.map((society) => (
+            <button
+              key={society.id}
+              type="button"
+              onClick={() => onSelect(society)}
+              aria-label={`View details for ${society.name}`}
+              className="group flex w-full items-center justify-between gap-space-sm rounded-xl border border-white/[0.05] bg-surface-container p-space-sm text-left transition-colors hover:border-[#D4AF37]/30 hover:bg-surface-container-high"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary-container/40 text-primary">
+                  <Icon name={society.icon_name || 'building'} className="text-[22px]" />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-title-md text-title-md font-semibold text-on-surface">{society.name}</span>
+                  <span className="font-body-sm text-body-sm text-on-surface-variant">
+                    {[society.subtitle, society.active_plots_label].filter(Boolean).join(' • ')}
+                  </span>
+                </span>
+              </span>
+              <Icon
+                name="chevron_right"
+                className="shrink-0 text-[20px] text-primary transition-transform duration-300 group-hover:translate-x-1"
+              />
+            </button>
+          ))
+        )}
       </div>
     </section>
   );

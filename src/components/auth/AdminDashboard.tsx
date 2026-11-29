@@ -1,14 +1,10 @@
 import { useState } from 'react';
+import SocietiesManager from '@/components/auth/SocietiesManager';
 import UsersAccessPanel from '@/components/auth/UsersAccessPanel';
 import Icon from '@/components/ui/Icon';
 import { signOut, type AuthUser } from '@/lib/auth';
 
 const MANAGEMENT_SECTIONS = [
-  {
-    title: 'Societies',
-    description: 'Curate master-planned corridors and plot availability.',
-    icon: 'apartment',
-  },
   {
     title: 'Properties',
     description: 'Review, publish, and verify individual plot listings.',
@@ -77,8 +73,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
             Assalam o Alaikum, {user.full_name.split(' ')[0]}
           </h1>
           <p className="mt-2 max-w-xl font-body-sm text-[14px] leading-relaxed text-[#B9B0A0]">
-            Your management desk is ready. The sections below will host full CRUD tools for the site content in the next
-            step.
+            Your management desk is ready. Curate growth corridors, manage access, and keep verified inventory in sync.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -96,6 +91,8 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
             </div>
           </div>
         </section>
+
+        <SocietiesManager />
 
         <UsersAccessPanel currentUserId={user.id} />
 

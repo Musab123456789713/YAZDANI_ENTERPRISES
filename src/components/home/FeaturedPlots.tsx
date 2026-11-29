@@ -12,6 +12,7 @@ import {
   type Listing,
   type PlotFilter,
 } from '@/data/siteContent';
+import { listingMatchesSociety } from '@/lib/societies';
 
 type ActiveFilter = 'all' | PlotFilter;
 
@@ -22,7 +23,13 @@ function getCarouselStep(track: HTMLDivElement): number {
   return card ? card.offsetWidth + CAROUSEL_GAP : track.clientWidth;
 }
 
-export default function FeaturedPlots({ demand }: { demand: DemandInput }) {
+interface FeaturedPlotsProps {
+  demand: DemandInput;
+  societyFilter: string;
+  onClearSocietyFilter: () => void;
+}
+
+export default function FeaturedPlots({ demand, societyFilter, onClearSocietyFilter }: FeaturedPlotsProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
@@ -34,6 +41,7 @@ export default function FeaturedPlots({ demand }: { demand: DemandInput }) {
 
   const budgetPkr = demandToPkr(demand);
   const visibleListings = LISTINGS.filter((listing) => {
+    if (societyFilter && !listingMatchesSociety(listing.society, societyFilter)) return false;
     if (activeFilter !== 'all' && !listing.filters.includes(activeFilter)) return false;
     if (budgetPkr === null) return true;
     const price = getListingPricePkr(listing.price);
@@ -79,7 +87,7 @@ export default function FeaturedPlots({ demand }: { demand: DemandInput }) {
 
     track.scrollTo({ left: 0, behavior: 'smooth' });
     setActivePage(0);
-  }, [activeFilter, budgetPkr]);
+  }, [activeFilter, budgetPkr, societyFilter]);
 
   const scrollToPage = (page: number) => {
     const track = trackRef.current;
@@ -156,6 +164,22 @@ export default function FeaturedPlots({ demand }: { demand: DemandInput }) {
         })}
       </div>
 
+      {societyFilter ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-label-kicker text-[10px] uppercase tracking-[0.12em] text-[#E5C158]">
+            <Icon name="location_on" className="text-[14px]" />
+            {societyFilter}
+          </span>
+          <button
+            type="button"
+            onClick={onClearSocietyFilter}
+            className="font-label-md text-[11px] uppercase tracking-[0.08em] text-[#C9B98F] underline underline-offset-4 transition-colors hover:text-[#F5F1E8]"
+          >
+            Clear society
+          </button>
+        </div>
+      ) : null}
+
       {budgetPkr !== null ? (
         <div className="flex items-center gap-2 font-label-kicker text-[10px] uppercase tracking-[0.14em] text-[#C9B98F]">
           <Icon name="payments" className="text-[15px] text-[#D4AF37]" />
@@ -165,7 +189,7 @@ export default function FeaturedPlots({ demand }: { demand: DemandInput }) {
 
       {visibleListings.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant">
-          No plots match this budget. Clear the Demand Range to see all verified inventory.
+          No plots match this selection. Clear the society filter or Demand Range to see all verified inventory.
         </p>
       ) : null}
 
