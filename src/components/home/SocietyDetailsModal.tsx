@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import Icon from '@/components/ui/Icon';
+import { SocietyIconBadge } from '@/components/ui/SocietyIcon';
 import { whatsappLink } from '@/data/siteContent';
 import type { Society } from '@/lib/societies';
 
@@ -39,9 +40,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#D4AF37]/15 bg-[#181818] px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#E5C158]">
-              <Icon name={society.icon_name || 'building'} className="text-[23px]" />
-            </span>
+            <SocietyIconBadge name={society.icon_name} />
             <div className="min-w-0">
               <span className="font-label-kicker text-[10px] uppercase tracking-[0.2em] text-[#E5C158]">
                 Growth Corridor

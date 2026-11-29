@@ -1,4 +1,5 @@
 import Icon from '@/components/ui/Icon';
+import { SocietyIconBadge } from '@/components/ui/SocietyIcon';
 import { CONTACT, whatsappLink } from '@/data/siteContent';
 import type { Society } from '@/lib/societies';
 
@@ -57,9 +58,7 @@ export function SocietiesList({ societies, loading, error, onSelect }: Societies
               className="group flex w-full items-center justify-between gap-space-sm rounded-xl border border-white/[0.05] bg-surface-container p-space-sm text-left transition-colors hover:border-[#D4AF37]/30 hover:bg-surface-container-high"
             >
               <span className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary-container/40 text-primary">
-                  <Icon name={society.icon_name || 'building'} className="text-[22px]" />
-                </span>
+                <SocietyIconBadge name={society.icon_name} />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-title-md text-title-md font-semibold text-on-surface">{society.name}</span>
                   <span className="font-body-sm text-body-sm text-on-surface-variant">

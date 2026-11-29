@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Icon from '@/components/ui/Icon';
+import { SocietyIcon } from '@/components/ui/SocietyIcon';
+import { SOCIETY_ICON_CHOICES, normalizeSocietyIconName } from '@/lib/societyIcons';
 import {
   createAdminSociety,
   deleteAdminSociety,
@@ -11,7 +13,7 @@ import {
 
 type Feedback = { tone: 'success' | 'error'; message: string };
 
-const ICON_CHOICES = ['building', 'apartment', 'shield', 'landmark', 'map', 'compass', 'account_balance'];
+const ICON_CHOICES = SOCIETY_ICON_CHOICES;
 
 const EMPTY_FORM: SocietyPayload = {
   name: '',
@@ -35,7 +37,7 @@ function formFromSociety(society: Society): SocietyPayload {
     name: society.name,
     subtitle: society.subtitle,
     active_plots_label: society.active_plots_label,
-    icon_name: society.icon_name || 'building',
+    icon_name: normalizeSocietyIconName(society.icon_name),
     overview: society.overview,
     highlights: [...society.highlights],
     price_range: society.price_range,
@@ -142,7 +144,7 @@ export default function SocietiesManager() {
       name,
       subtitle,
       active_plots_label: activePlotsLabel,
-      icon_name: form.icon_name || 'building',
+      icon_name: normalizeSocietyIconName(form.icon_name),
       overview: form.overview.trim(),
       price_range: form.price_range.trim(),
       development_status: form.development_status.trim() || 'Possession & Leasing Open',
@@ -401,15 +403,15 @@ export default function SocietiesManager() {
                     <button
                       key={icon}
                       type="button"
-                      aria-pressed={form.icon_name === icon}
+                      aria-pressed={normalizeSocietyIconName(form.icon_name) === icon}
                       onClick={() => updateForm('icon_name', icon)}
                       className={`flex h-10 items-center gap-1.5 rounded-lg border px-3 font-body-sm text-[12px] transition-colors ${
-                        form.icon_name === icon
+                        normalizeSocietyIconName(form.icon_name) === icon
                           ? 'border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[#F3D06B]'
                           : 'border-white/10 bg-[#0B0B0B] text-[#B9B0A0] hover:border-[#D4AF37]/30'
                       }`}
                     >
-                      <Icon name={icon} className="text-[18px]" />
+                      <SocietyIcon name={icon} />
                       {icon}
                     </button>
                   ))}
