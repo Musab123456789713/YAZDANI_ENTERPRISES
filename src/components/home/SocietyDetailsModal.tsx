@@ -24,7 +24,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
   }.`;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center p-space-md sm:items-center">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6">
       <button
         type="button"
         aria-label="Close society details"
@@ -36,9 +36,9 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
         role="dialog"
         aria-modal="true"
         aria-labelledby="society-details-title"
-        className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121214] shadow-[0_30px_90px_rgba(0,0,0,0.8)] animate-slide-up"
+        className="relative flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121214] shadow-[0_30px_90px_rgba(0,0,0,0.8)] animate-slide-up"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#D4AF37]/15 bg-[#181818] px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 shrink-0 border-b border-white/10 bg-[#181818]">
           <div className="flex min-w-0 items-start gap-3">
             <SocietyIconBadge name={society.icon_name} />
             <div className="min-w-0">
@@ -60,7 +60,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {society.subtitle ? (
               <span className="rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-label-kicker text-[10px] uppercase tracking-[0.12em] text-[#E5C158]">
@@ -72,7 +72,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
             </span>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-white/[0.07] bg-[#0B0B0B] p-4">
               <span className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#8C8578]">
                 Active Inventory
@@ -91,7 +91,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
             </div>
           </div>
 
-          <section className="mt-6">
+          <section>
             <h3 className="font-label-kicker text-[11px] uppercase tracking-[0.18em] text-[#E5C158]">
               Overview &amp; Investment Potential
             </h3>
@@ -101,7 +101,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
           </section>
 
           {society.highlights.length > 0 ? (
-            <section className="mt-6">
+            <section>
               <h3 className="font-label-kicker text-[11px] uppercase tracking-[0.18em] text-[#E5C158]">
                 Key Highlights &amp; Infrastructure
               </h3>
@@ -119,11 +119,11 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-[#D4AF37]/15 bg-[#181818] px-5 py-4 sm:flex-row sm:px-6">
+        <div className="px-5 pt-3 pb-5 shrink-0 border-t border-white/10 space-y-2.5 bg-[#181818]">
           <button
             type="button"
             onClick={() => onViewMatchingPlots(society)}
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#E5C158]/40 bg-[#D4AF37] font-label-md text-[12px] font-bold uppercase tracking-[0.12em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E] active:bg-[#B89124]"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5C158]/40 bg-[#D4AF37] font-label-md text-[12px] font-bold uppercase tracking-[0.12em] text-[#0B0B0C] transition-colors hover:bg-[#C9A32E] active:bg-[#B89124]"
           >
             <Icon name="dashboard" className="text-[19px]" />
             View Matching Plots
@@ -132,7 +132,7 @@ export default function SocietyDetailsModal({ society, onClose, onViewMatchingPl
             href={whatsappLink(inquiry)}
             target="_blank"
             rel="noreferrer"
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/35 bg-[#0B0B0B] font-label-md text-[12px] font-bold uppercase tracking-[0.12em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/35 bg-[#0B0B0B] font-label-md text-[12px] font-bold uppercase tracking-[0.12em] text-[#E5C158] transition-colors hover:bg-[#D4AF37]/10"
           >
             <Icon name="forum" className="text-[19px]" />
             Inquire on WhatsApp

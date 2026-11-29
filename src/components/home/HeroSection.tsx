@@ -30,7 +30,7 @@ export default function HeroSection({ demand, onDemandChange, societies, societi
   } within ${demandToLabel(demand)}`;
 
   return (
-    <section id="top" className="relative w-full px-space-md pt-space-lg pb-space-xl overflow-visible">
+    <section id="top" className="relative w-full px-space-md pt-4 sm:pt-space-lg pb-8 sm:pb-space-xl overflow-visible">
       <div
         className="absolute inset-0 z-0 bg-cover bg-center"
         style={{ backgroundImage: `url('${IMAGES.heroBackdrop}')` }}
@@ -58,80 +58,81 @@ export default function HeroSection({ demand, onDemandChange, societies, societi
           verified title scrutiny and transparent transfers.
         </p>
 
-        <div className="relative z-20 mt-space-lg w-full rounded-2xl border border-[#D4AF37]/25 bg-[#141414]/95 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_32px_rgba(212,175,55,0.06)] backdrop-blur-xl sm:p-5">
-          <div className="flex items-center border-b border-white/[0.07] pb-3">
+        <div className="relative z-20 mt-4 w-full rounded-2xl space-y-2.5 sm:space-y-3.5 border border-[#D4AF37]/25 bg-[#141414]/95 p-3.5 sm:p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_32px_rgba(212,175,55,0.06)] backdrop-blur-xl sm:mt-space-lg">
+          <div className="flex items-center border-b border-white/[0.07] pb-2.5 sm:pb-3">
             <span className="flex min-w-0 items-center gap-2 font-label-kicker text-[11px] uppercase tracking-[0.2em] text-[#E5C158]">
               <Icon name="tune" className="shrink-0 text-[16px] text-[#D4AF37]" />
               Society Quick Finder
             </span>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3.5">
-            <LuxuryDropdown
-              id="hero-society"
-              label="Society / Corridor"
-              icon="location_on"
-              options={societyOptions}
-              value={society}
-              onChange={setSociety}
-            />
-            <LuxuryDropdown
-              id="hero-property-type"
-              label="Property Type"
-              icon="home_pin"
-              options={PROPERTY_TYPE_OPTIONS}
-              value={propertyType}
-              onChange={setPropertyType}
-            />
+          <LuxuryDropdown
+            id="hero-society"
+            label="Society / Corridor"
+            icon="location_on"
+            options={societyOptions}
+            value={society}
+            onChange={setSociety}
+          />
+          <LuxuryDropdown
+            id="hero-property-type"
+            label="Property Type"
+            icon="home_pin"
+            options={PROPERTY_TYPE_OPTIONS}
+            value={propertyType}
+            onChange={setPropertyType}
+          />
 
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <label htmlFor="hero-demand" className="font-label-kicker text-[11px] uppercase tracking-[0.18em] text-[#B9B0A0]">
-                Demand Range
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-label-kicker text-[11px] font-bold tracking-[0.14em] text-[#D4AF37]">
-                  PKR
-                </span>
-                <input
-                  id="hero-demand"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={demand.amount}
-                  onChange={(event) => onDemandChange({ ...demand, amount: event.target.value })}
-                  placeholder="e.g. 1.5 or 85"
-                  className="h-12 w-full rounded-xl border border-white/10 bg-[#141414] pl-[3.75rem] pr-[6.5rem] font-body-md text-[13px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6E675C] hover:border-[#D4AF37]/35 focus:border-[#D4AF37]/60 focus:ring-1 focus:ring-[#D4AF37]/30"
-                />
-                <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0B0B0B]/80 p-0.5">
-                  {(['Lac', 'Cr'] as const).map((unit) => (
-                    <button
-                      key={unit}
-                      type="button"
-                      aria-pressed={demand.unit === unit}
-                      onClick={() => onDemandChange({ ...demand, unit })}
-                      className={`rounded-md px-2 py-1.5 font-label-kicker text-[10px] uppercase tracking-[0.12em] transition-colors ${
-                        demand.unit === unit
-                          ? 'bg-[#D4AF37]/20 text-[#F3D06B] shadow-[inset_0_0_0_1px_rgba(212,175,55,0.35)]'
-                          : 'text-[#8C8578] hover:text-[#F5F1E8]'
-                      }`}
-                    >
-                      {unit}
-                    </button>
-                  ))}
-                </div>
+          <div className="flex min-w-0 flex-col">
+            <label
+              htmlFor="hero-demand"
+              className="font-label-kicker text-[10px] sm:text-[11px] uppercase tracking-wider mb-1 text-[#B9B0A0]"
+            >
+              Demand Range
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-label-kicker text-[10px] sm:text-[11px] font-bold tracking-[0.14em] text-[#D4AF37]">
+                PKR
+              </span>
+              <input
+                id="hero-demand"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={demand.amount}
+                onChange={(event) => onDemandChange({ ...demand, amount: event.target.value })}
+                placeholder="e.g. 1.5 or 85"
+                className="h-10 sm:h-11 w-full rounded-xl border border-white/10 bg-[#141414] pl-[3.75rem] pr-[6.5rem] font-body-md text-[13px] text-[#F5F1E8] outline-none transition-colors placeholder:text-[#6E675C] hover:border-[#D4AF37]/35 focus:border-[#D4AF37]/60 focus:ring-1 focus:ring-[#D4AF37]/30"
+              />
+              <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0B0B0B]/80 p-0.5">
+                {(['Lac', 'Cr'] as const).map((unit) => (
+                  <button
+                    key={unit}
+                    type="button"
+                    aria-pressed={demand.unit === unit}
+                    onClick={() => onDemandChange({ ...demand, unit })}
+                    className={`rounded-md px-2 py-1.5 font-label-kicker text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                      demand.unit === unit
+                        ? 'bg-[#D4AF37]/20 text-[#F3D06B] shadow-[inset_0_0_0_1px_rgba(212,175,55,0.35)]'
+                        : 'text-[#8C8578] hover:text-[#F5F1E8]'
+                    }`}
+                  >
+                    {unit}
+                  </button>
+                ))}
               </div>
             </div>
-
-            <a
-              href={whatsappLink(searchMessage)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5C158]/40 bg-[#D4AF37] font-label-md text-[12px] font-bold uppercase tracking-[0.16em] text-[#0B0B0C] transition-colors duration-200 hover:bg-[#C9A32E] active:scale-[0.985] active:bg-[#B89124]"
-            >
-              <Icon name="search" className="text-[20px]" />
-              <span>Search Verified Plots</span>
-            </a>
           </div>
+
+          <a
+            href={whatsappLink(searchMessage)}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5C158]/40 bg-[#D4AF37] font-label-md text-[12px] font-bold uppercase tracking-[0.16em] text-[#0B0B0C] transition-colors duration-200 hover:bg-[#C9A32E] active:scale-[0.985] active:bg-[#B89124]"
+          >
+            <Icon name="search" className="text-[20px]" />
+            <span>Search Verified Plots</span>
+          </a>
         </div>
       </div>
     </section>

@@ -82,8 +82,11 @@ export default function LuxuryDropdown({ id, label, icon, options, value, onChan
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span id={labelId} className="font-label-kicker text-[11px] uppercase tracking-[0.18em] text-[#B9B0A0]">
+    <div className="flex min-w-0 flex-col">
+      <span
+        id={labelId}
+        className="font-label-kicker text-[10px] sm:text-[11px] uppercase tracking-wider mb-1 text-[#B9B0A0]"
+      >
         {label}
       </span>
 
@@ -100,7 +103,7 @@ export default function LuxuryDropdown({ id, label, icon, options, value, onChan
           disabled={disabled}
           onClick={() => setOpen((current) => !current)}
           onKeyDown={handleTriggerKeyDown}
-          className={`flex h-12 w-full items-center gap-2.5 rounded-xl border bg-[#141414] px-3.5 text-left transition-colors focus:border-[#D4AF37]/60 focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/30 disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`flex h-10 sm:h-11 w-full items-center gap-2.5 rounded-xl border bg-[#141414] px-3 sm:px-3.5 text-left transition-colors focus:border-[#D4AF37]/60 focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/30 disabled:cursor-not-allowed disabled:opacity-60 ${
             open ? 'border-[#D4AF37]/60' : 'border-white/10 hover:border-[#D4AF37]/35'
           }`}
         >
