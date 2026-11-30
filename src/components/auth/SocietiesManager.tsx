@@ -255,8 +255,8 @@ export default function SocietiesManager() {
                 className="flex flex-col gap-4 rounded border border-[#D4AF37]/15 bg-[#0B0B0B] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded border border-[#D4AF37]/25 bg-[#D4AF37]/10 font-label-kicker text-[10px] text-[#E5C158]">
-                    {society.display_order}
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10">
+                    <SocietyIcon name={society.icon_name} className="h-5 w-5 text-[#D4AF37]" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -275,7 +275,7 @@ export default function SocietiesManager() {
                       {society.subtitle || 'No corridor'} • {society.active_plots_label || 'No inventory label'}
                     </p>
                     <p className="mt-0.5 font-body-sm text-[11px] text-[#7E7668]">
-                      {society.price_range || 'Price on request'} • {society.development_status}
+                      Order {society.display_order} • {society.price_range || 'Price on request'} • {society.development_status}
                     </p>
                   </div>
                 </div>
