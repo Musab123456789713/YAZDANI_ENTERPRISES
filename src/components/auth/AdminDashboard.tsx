@@ -221,9 +221,6 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
                 <Menu size={19} />
               </button>
               <div className="min-w-0">
-                <span className="block font-label-kicker text-[9px] uppercase tracking-[0.2em] text-[#8E846F]">
-                  Yazdani Enterprises
-                </span>
                 <h1 className="truncate font-headline-sm text-[19px] text-[#F5F1E8] sm:text-[21px]">
                   {SECTION_TITLES[activeSection]}
                 </h1>
