@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/ui/Icon';
-import { CONTACT, whatsappLink } from '@/data/siteContent';
+import { getAuthenticatedUser } from '@/lib/auth';
+import { whatsappLink } from '@/data/siteContent';
 
 type NavSection = 'listings' | 'societies';
 
@@ -8,6 +9,23 @@ const SECTION_IDS: NavSection[] = ['listings', 'societies'];
 
 export default function BottomNav() {
   const [activeSection, setActiveSection] = useState<NavSection>('listings');
+  const [accountHref, setAccountHref] = useState('/login');
+
+  useEffect(() => {
+    let active = true;
+
+    getAuthenticatedUser()
+      .then(({ user }) => {
+        if (active) setAccountHref(user.role === 'admin' ? '/admin' : '/login');
+      })
+      .catch(() => {
+        if (active) setAccountHref('/login');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -52,13 +70,15 @@ export default function BottomNav() {
           <Icon name="chat" className="text-[22px]" />
           <span className="font-label-md text-[11px] font-semibold mt-0.5 leading-none">WhatsApp</span>
         </a>
-        <a
-          href={CONTACT.phoneHref}
-          className="flex flex-col items-center justify-center h-11 rounded-lg bg-primary-container text-on-primary-container shadow-[0_2px_10px_rgba(212,175,55,0.25)] hover:bg-primary transition-all active:scale-[0.98] font-bold"
+        <button
+          type="button"
+          onClick={() => window.location.assign(accountHref)}
+          aria-label="Account — Sign In or Create Your Account"
+          className="flex flex-col items-center justify-center h-11 rounded bg-[#141416] border border-[#d4af37]/45 text-primary shadow-[0_2px_10px_rgba(212,175,55,0.18)] hover:bg-[#d4af37]/10 hover:border-[#d4af37]/70 transition-all active:scale-[0.98] font-bold"
         >
-          <Icon name="call" className="text-[20px] leading-none" />
-          <span className="font-label-md text-[10px] uppercase tracking-wider leading-none mt-0.5">Call Desk</span>
-        </a>
+          <Icon name="account_circle" className="text-[20px] leading-none" />
+          <span className="font-label-md text-[10px] uppercase tracking-wider leading-none mt-0.5">Account</span>
+        </button>
       </div>
     </nav>
   );

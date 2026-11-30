@@ -133,6 +133,25 @@ interface PropertyWriteValues {
   gallery_urls: string;
 }
 
+type InquiryStatus = 'New' | 'Contacted' | 'Visit Scheduled' | 'Closed';
+
+interface InquiryRow {
+  id: number;
+  full_name: string;
+  email: string;
+  phone: string;
+  message: string;
+  property_id: number | null;
+  property_title: string;
+  society_id: number | null;
+  society_name: string;
+  source: string;
+  status: InquiryStatus;
+  admin_notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
 interface GoogleLookupUser extends AuthUser {
   is_active: number;
   google_id: string | null;
@@ -162,11 +181,10 @@ interface SessionPayload {
   exp: number;
 }
 
-type ApiTable = 'INQUIRIES';
-
-const API_TABLES: Record<string, ApiTable> = {
-  '/api/inquiries': 'INQUIRIES',
-};
+const INQUIRY_STATUSES: InquiryStatus[] = ['New', 'Contacted', 'Visit Scheduled', 'Closed'];
+const INQUIRY_COLUMNS =
+  'id, full_name, email, phone, message, property_id, property_title, society_id, society_name, source, status, admin_notes, created_at, updated_at';
+const INQUIRY_SELECT = `SELECT ${INQUIRY_COLUMNS} FROM INQUIRIES`;
 
 const SOCIETY_COLUMNS =
   'id, name, subtitle, active_plots_label, icon_name, overview, highlights, price_range, development_status, display_order, is_active, created_at, updated_at';
@@ -983,6 +1001,185 @@ async function listPublicProperties(env: Env, url: URL) {
   }
 }
 
+function isInquiryStatus(value: string): value is InquiryStatus {
+  return INQUIRY_STATUSES.includes(value as InquiryStatus);
+}
+
+type OptionalIdResult = { ok: true; value: number | null } | { ok: false; error: string };
+
+function readOptionalId(body: Record<string, unknown>, key: string, label: string): OptionalIdResult {
+  if (!Object.prototype.hasOwnProperty.call(body, key)) return { ok: true, value: null };
+  const raw = body[key];
+  if (raw === null || raw === undefined || raw === '') return { ok: true, value: null };
+  const parsed = parseIntegerValue(raw);
+  if (parsed === null || parsed <= 0) {
+    return { ok: false, error: `${label} must be a positive whole number.` };
+  }
+  return { ok: true, value: parsed };
+}
+
+async function getInquiryRow(db: D1Database, id: number): Promise<InquiryRow | null> {
+  return db.prepare(`${INQUIRY_SELECT} WHERE id = ?`).bind(id).first<InquiryRow>();
+}
+
+async function createPublicInquiry(request: WorkerRequest, db: D1Database) {
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: 'Invalid request body.' }, 400);
+
+  const fullName = (stringField(body, 'full_name') || stringField(body, 'name')).trim();
+  const email = normalizeEmail(stringField(body, 'email'));
+  const phone = (
+    stringField(body, 'phone') ||
+    stringField(body, 'whatsapp') ||
+    stringField(body, 'mobile')
+  ).trim();
+  const message = stringField(body, 'message').trim();
+
+  if (!fullName) return json({ error: 'Your name is required.' }, 400);
+  if (fullName.length > 120) return json({ error: 'Name is too long.' }, 400);
+  if (!email && !phone) {
+    return json({ error: 'Provide a phone number or email address so we can respond.' }, 400);
+  }
+  if (email && !isValidEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
+  if (message.length > 4000) return json({ error: 'Message is too long.' }, 400);
+
+  const propertyIdResult = readOptionalId(body, 'property_id', 'property_id');
+  if (!propertyIdResult.ok) return json({ error: propertyIdResult.error }, 400);
+  const societyIdResult = readOptionalId(body, 'society_id', 'society_id');
+  if (!societyIdResult.ok) return json({ error: societyIdResult.error }, 400);
+
+  const propertyId = propertyIdResult.value;
+  let societyId = societyIdResult.value;
+  let propertyTitle = stringField(body, 'property_title').trim();
+  let societyName = stringField(body, 'society_name').trim();
+
+  try {
+    if (propertyId !== null) {
+      const property = await db
+        .prepare('SELECT id, title, society_id, society_name FROM PROPERTIES WHERE id = ?')
+        .bind(propertyId)
+        .first<{ id: number; title: string; society_id: number | null; society_name: string }>();
+      if (!property) return json({ error: 'Property not found.' }, 400);
+      if (!propertyTitle) propertyTitle = property.title;
+      if (societyId === null && property.society_id !== null) societyId = property.society_id;
+      if (!societyName) societyName = property.society_name;
+    }
+
+    if (societyId !== null) {
+      const society = await db
+        .prepare('SELECT id, name FROM SOCIETIES WHERE id = ?')
+        .bind(societyId)
+        .first<{ id: number; name: string }>();
+      if (!society) return json({ error: 'Society not found.' }, 400);
+      if (!societyName) societyName = society.name;
+    }
+
+    const source = stringField(body, 'source').trim().slice(0, 40) || 'website';
+    const result = await db
+      .prepare(
+        `INSERT INTO INQUIRIES
+           (full_name, email, phone, message, property_id, property_title, society_id, society_name, source, status, admin_notes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', datetime('now'), datetime('now'))`,
+      )
+      .bind(fullName, email, phone, message, propertyId, propertyTitle, societyId, societyName, source)
+      .run();
+    const row = await getInquiryRow(db, Number(result.meta.last_row_id));
+    if (!row) return json({ error: 'Unable to load the created inquiry.' }, 500);
+    return json(row, 201);
+  } catch {
+    return json({ error: 'Unable to save the inquiry. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function listAdminInquiries(db: D1Database, url: URL) {
+  const conditions: string[] = [];
+  const bindings: string[] = [];
+
+  const status = url.searchParams.get('status')?.trim();
+  if (status && status !== 'All') {
+    if (!isInquiryStatus(status)) return json({ error: 'Invalid inquiry status.' }, 400);
+    conditions.push('status = ?');
+    bindings.push(status);
+  }
+
+  const search = url.searchParams.get('search')?.trim();
+  if (search) {
+    const needle = `%${search}%`;
+    conditions.push(
+      '(full_name LIKE ? OR email LIKE ? OR phone LIKE ? OR message LIKE ? OR property_title LIKE ? OR society_name LIKE ? OR admin_notes LIKE ?)',
+    );
+    bindings.push(needle, needle, needle, needle, needle, needle, needle);
+  }
+
+  const where = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+  try {
+    const { results } = await db
+      .prepare(`${INQUIRY_SELECT}${where} ORDER BY id DESC`)
+      .bind(...bindings)
+      .all<InquiryRow>();
+    return json(results);
+  } catch {
+    return json({ error: 'Unable to load inquiries. Apply the database migrations first.' }, 500);
+  }
+}
+
+async function updateAdminInquiry(request: WorkerRequest, db: D1Database, id: number) {
+  let existing: InquiryRow | null;
+  try {
+    existing = await getInquiryRow(db, id);
+  } catch {
+    return json({ error: 'Unable to load inquiry. Apply the database migrations first.' }, 500);
+  }
+  if (!existing) return json({ error: 'Inquiry not found.' }, 404);
+
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: 'Invalid request body.' }, 400);
+
+  const hasStatus = Object.prototype.hasOwnProperty.call(body, 'status');
+  const hasNotes = Object.prototype.hasOwnProperty.call(body, 'admin_notes');
+  if (!hasStatus && !hasNotes) return json({ error: 'No changes supplied.' }, 400);
+
+  let nextStatus = existing.status;
+  if (hasStatus) {
+    const value = stringField(body, 'status').trim();
+    if (!isInquiryStatus(value)) return json({ error: 'Invalid inquiry status.' }, 400);
+    nextStatus = value;
+  }
+
+  let nextNotes = existing.admin_notes;
+  if (hasNotes) {
+    if (typeof body.admin_notes !== 'string') {
+      return json({ error: 'admin_notes must be a string.' }, 400);
+    }
+    const notes = body.admin_notes.trim();
+    if (notes.length > 4000) return json({ error: 'admin_notes is too long.' }, 400);
+    nextNotes = notes;
+  }
+
+  try {
+    await db
+      .prepare("UPDATE INQUIRIES SET status = ?, admin_notes = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(nextStatus, nextNotes, id)
+      .run();
+    const row = await getInquiryRow(db, id);
+    if (!row) return json({ error: 'Unable to load the updated inquiry.' }, 500);
+    return json(row);
+  } catch {
+    return json({ error: 'Unable to update the inquiry.' }, 500);
+  }
+}
+
+async function deleteAdminInquiry(db: D1Database, id: number) {
+  try {
+    const existing = await getInquiryRow(db, id);
+    if (!existing) return json({ error: 'Inquiry not found.' }, 404);
+    await db.prepare('DELETE FROM INQUIRIES WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  } catch {
+    return json({ error: 'Unable to delete the inquiry.' }, 500);
+  }
+}
+
 async function listPublicSocieties(env: Env) {
   if (!env.DB) {
     return json({ error: 'Database binding (DB) is not configured.' }, 500);
@@ -1366,7 +1563,7 @@ async function deleteAdminProperty(db: D1Database, id: number, env: Env) {
   }
 }
 
-async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
+async function handleAdmin(request: WorkerRequest, env: Env, pathname: string, url: URL) {
   const auth = await requireAdmin(request, env);
   if (auth instanceof Response) {
     return auth;
@@ -1410,6 +1607,24 @@ async function handleAdmin(request: WorkerRequest, env: Env, pathname: string) {
     }
     if (request.method === 'PUT') return updateAdminProperty(request, db, propertyId);
     if (request.method === 'DELETE') return deleteAdminProperty(db, propertyId, env);
+    return methodNotAllowed();
+  }
+
+  if (pathname === '/api/admin/inquiries') {
+    if (request.method === 'GET') return listAdminInquiries(db, url);
+    return methodNotAllowed();
+  }
+
+  const inquiryMatch = pathname.match(/^\/api\/admin\/inquiries\/(\d+)$/);
+  if (inquiryMatch) {
+    const inquiryId = Number(inquiryMatch[1]);
+    if (!Number.isSafeInteger(inquiryId) || inquiryId <= 0) {
+      return json({ error: 'Invalid inquiry id.' }, 400);
+    }
+    if (request.method === 'PATCH' || request.method === 'PUT') {
+      return updateAdminInquiry(request, db, inquiryId);
+    }
+    if (request.method === 'DELETE') return deleteAdminInquiry(db, inquiryId);
     return methodNotAllowed();
   }
 
@@ -1970,7 +2185,7 @@ export default {
       }
 
       if (pathname.startsWith('/api/admin/')) {
-        return handleAdmin(request, env, pathname);
+        return handleAdmin(request, env, pathname, url);
       }
 
       if (pathname === '/api/health') {
@@ -1994,21 +2209,17 @@ export default {
         return listPublicProperties(env, url);
       }
 
-      const table = API_TABLES[pathname];
-      if (!table) {
-        return json({ error: 'Not found' }, 404);
+      if (pathname === '/api/inquiries') {
+        if (request.method !== 'POST') {
+          return methodNotAllowed();
+        }
+        if (!env.DB) {
+          return json({ error: 'Database binding is not configured.' }, 500);
+        }
+        return createPublicInquiry(request, env.DB);
       }
 
-      if (request.method !== 'GET') {
-        return methodNotAllowed();
-      }
-
-      if (!env.DB) {
-        return json({ error: 'Database binding is not configured.' }, 500);
-      }
-
-      const { results } = await env.DB.prepare(`SELECT * FROM ${table}`).all();
-      return json(results);
+      return json({ error: 'Not found' }, 404);
     } catch (caught) {
       // API callers must always receive JSON, never an HTML error page.
       return json({ error: withDetail('The server could not complete this request.', caught) }, 500);

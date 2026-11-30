@@ -11,21 +11,23 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import InquiriesManager from '@/components/auth/InquiriesManager';
 import PropertiesManager from '@/components/auth/PropertiesManager';
 import SocietiesManager from '@/components/auth/SocietiesManager';
 import UsersAccessPanel from '@/components/auth/UsersAccessPanel';
 import { getAdminUsers, signOut, type AuthUser, type ManagedUser } from '@/lib/auth';
+import { getAdminInquiries, type Inquiry } from '@/lib/inquiries';
 import { getAdminProperties, type Property, type PropertyStatus } from '@/lib/properties';
 import { getAdminSocieties, type Society } from '@/lib/societies';
 
 type AdminSection = 'dashboard' | 'properties' | 'societies' | 'users' | 'inquiries';
 
-const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon; soon?: boolean }[] = [
+const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'properties', label: 'Properties', icon: Building2 },
   { id: 'societies', label: 'Societies & Corridors', icon: Compass },
   { id: 'users', label: 'Users & Access', icon: Users },
-  { id: 'inquiries', label: 'Inquiries', icon: Inbox, soon: true },
+  { id: 'inquiries', label: 'Inquiries', icon: Inbox },
 ];
 
 const SECTION_TITLES: Record<AdminSection, string> = {
@@ -49,7 +51,10 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
   const [properties, setProperties] = useState<Property[]>([]);
   const [societies, setSocieties] = useState<Society[]>([]);
   const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
+  const [inquiriesLoading, setInquiriesLoading] = useState(true);
+  const isDashboard = activeSection === 'dashboard';
 
   useEffect(() => {
     let active = true;
@@ -68,6 +73,27 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isDashboard) return;
+    let active = true;
+    setInquiriesLoading(true);
+
+    void getAdminInquiries()
+      .then((value) => {
+        if (active) setInquiries(value);
+      })
+      .catch(() => {
+        if (active) setInquiries([]);
+      })
+      .finally(() => {
+        if (active) setInquiriesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isDashboard]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -96,9 +122,11 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
 
   const availablePlots = properties.filter((property) => property.status === 'Available').length;
   const activeSocieties = societies.filter((society) => society.is_active === 1).length;
+  const openInquiries = inquiries.filter((inquiry) => inquiry.status !== 'Closed').length;
   const recentProperties = [...properties].sort((a, b) => b.id - a.id).slice(0, 3);
-  const countText = (value: number) => (dataLoading ? '—' : String(value));
-  const isConstrainedView = activeSection === 'properties' || activeSection === 'societies';
+  const countText = (value: number, loading = dataLoading) => (loading ? '—' : String(value));
+  const isConstrainedView =
+    activeSection === 'properties' || activeSection === 'societies' || activeSection === 'inquiries';
 
   return (
     <div className="min-h-screen bg-[#0B0B0C] text-[#F5F1E8]">
@@ -136,7 +164,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
         </div>
 
         <nav aria-label="Admin navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-          {NAV_ITEMS.map(({ id, label, icon: NavIcon, soon }) => {
+          {NAV_ITEMS.map(({ id, label, icon: NavIcon }) => {
             const isActive = activeSection === id;
             return (
               <button
@@ -152,11 +180,6 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
               >
                 <NavIcon size={17} strokeWidth={1.75} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
-                {soon ? (
-                  <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-label-kicker text-[8px] uppercase tracking-[0.12em] text-[#6E675C]">
-                    Soon
-                  </span>
-                ) : null}
               </button>
             );
           })}
@@ -236,7 +259,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
                 </p>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="rounded border border-white/10 bg-[#121214] px-5 py-4">
                   <p className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#8E846F]">
                     Total Properties
@@ -259,6 +282,14 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
                   </p>
                   <p className="mt-2 font-headline-md text-[28px] leading-none text-[#F3D06B] sm:text-[30px]">
                     {countText(activeSocieties)}
+                  </p>
+                </div>
+                <div className="rounded border border-[#D4AF37]/25 bg-[#D4AF37]/5 px-5 py-4">
+                  <p className="font-label-kicker text-[10px] uppercase tracking-[0.16em] text-[#C9B98F]">
+                    Open Inquiries
+                  </p>
+                  <p className="mt-2 font-headline-md text-[28px] leading-none text-[#F3D06B] sm:text-[30px]">
+                    {countText(openInquiries, dataLoading || inquiriesLoading)}
                   </p>
                 </div>
                 <div className="rounded border border-white/10 bg-[#121214] px-5 py-4">
@@ -333,19 +364,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
           {activeSection === 'properties' ? <PropertiesManager /> : null}
           {activeSection === 'societies' ? <SocietiesManager /> : null}
           {activeSection === 'users' ? <UsersAccessPanel currentUserId={user.id} /> : null}
-
-          {activeSection === 'inquiries' ? (
-            <section className="rounded border border-white/10 bg-[#121214] px-6 py-10 text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#D4AF37]/20 bg-[#D4AF37]/5 text-[#F3D06B]">
-                <Inbox size={22} strokeWidth={1.75} />
-              </span>
-              <h2 className="mt-5 font-headline-sm text-[22px] text-[#F5F1E8]">Inquiries — Coming Next</h2>
-              <p className="mx-auto mt-2 max-w-md font-body-sm text-[13px] leading-relaxed text-[#9A9285]">
-                Buyer requests and WhatsApp follow-up tracking will appear here. Your listings, corridors, and access tools
-                remain available from the sidebar.
-              </p>
-            </section>
-          ) : null}
+          {activeSection === 'inquiries' ? <InquiriesManager /> : null}
         </main>
       </div>
     </div>
