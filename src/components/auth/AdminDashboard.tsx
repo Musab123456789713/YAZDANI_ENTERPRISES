@@ -98,6 +98,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
   const activeSocieties = societies.filter((society) => society.is_active === 1).length;
   const recentProperties = [...properties].sort((a, b) => b.id - a.id).slice(0, 3);
   const countText = (value: number) => (dataLoading ? '—' : String(value));
+  const isPropertiesView = activeSection === 'properties';
 
   return (
     <div className="min-h-screen bg-[#0B0B0C] text-[#F5F1E8]">
@@ -182,7 +183,9 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
         </div>
       </aside>
 
-      <div className="relative min-h-screen md:pl-64">
+      <div
+        className={`relative min-h-screen md:pl-64 ${isPropertiesView ? 'lg:h-screen lg:overflow-hidden' : ''}`}
+      >
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B0B0C]/85 backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
@@ -217,7 +220,11 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
           </div>
         </header>
 
-        <main className="relative mx-auto max-w-6xl px-5 py-5 sm:px-8 sm:py-6 lg:px-10">
+        <main
+          className={`relative mx-auto max-w-6xl px-5 py-5 sm:px-8 sm:py-6 lg:px-10 ${
+            isPropertiesView ? 'lg:flex lg:h-[calc(100vh-5.5rem)] lg:flex-col lg:overflow-hidden' : ''
+          }`}
+        >
           {activeSection === 'dashboard' ? (
             <>
               <div>

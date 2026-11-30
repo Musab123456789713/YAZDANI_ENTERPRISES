@@ -325,7 +325,7 @@ export default function PropertiesManager() {
   const estimatedPrice = computePrice(form.price_amount, form.demand_unit);
 
   return (
-    <section className="mt-6 rounded border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6">
+    <section className="mt-6 rounded border border-[#D4AF37]/25 bg-[#141414] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-6 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="font-label-kicker text-[10px] tracking-[0.2em] text-[#E5C158]">
@@ -390,7 +390,7 @@ export default function PropertiesManager() {
           No properties found. Add the first listing to publish it on the home page.
         </p>
       ) : (
-        <div className="mt-5 flex flex-col gap-3">
+        <div className="mt-5 flex max-h-[58vh] flex-col gap-3 overflow-y-auto pr-2 lg:min-h-0 lg:max-h-none lg:flex-1">
           {properties.map((property) => {
             const isBusy = busyIds.includes(property.id);
             return (

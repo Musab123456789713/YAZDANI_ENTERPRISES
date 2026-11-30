@@ -217,24 +217,26 @@ export default function FeaturedPlots({
           No plots match this selection. Clear a filter above to see all verified inventory.
         </p>
       ) : (
-        <div
-          ref={trackRef}
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="Featured Karachi plots"
-          tabIndex={0}
-          className="no-scrollbar flex snap-x snap-mandatory scroll-smooth items-stretch gap-4 overflow-x-auto overscroll-x-contain py-2 focus:outline-none"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          {visibleProperties.map((property) => (
-            <div
-              key={property.id}
-              data-carousel-card
-              className="flex min-w-0 w-[86%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)]"
-            >
-              <PlotCard property={property} onOpenDetails={setSelectedProperty} />
-            </div>
-          ))}
+        <div className="max-h-[68vh] overflow-y-auto pr-2">
+          <div
+            ref={trackRef}
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Featured Karachi plots"
+            tabIndex={0}
+            className="no-scrollbar flex snap-x snap-mandatory scroll-smooth items-stretch gap-4 overflow-x-auto overscroll-x-contain py-2 focus:outline-none"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            {visibleProperties.map((property) => (
+              <div
+                key={property.id}
+                data-carousel-card
+                className="flex min-w-0 w-[86%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)]"
+              >
+                <PlotCard property={property} onOpenDetails={setSelectedProperty} />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
