@@ -146,7 +146,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
       >
         <div className="flex h-16 items-center justify-between gap-2 border-b border-white/10 px-5">
           <div className="min-w-0">
-            <p className="font-headline-sm text-[17px] leading-tight text-[#F5F1E8]">Yazdani Enterprises</p>
+            <p className="font-headline-sm text-xl font-semibold tracking-tight text-white sm:text-2xl">Yazdani Enterprises</p>
           </div>
           <button
             type="button"
@@ -236,7 +236,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
         </header>
 
         <main
-          className={`relative mx-auto max-w-6xl px-5 py-5 sm:px-8 sm:py-6 lg:px-10 ${
+          className={`relative mx-auto max-w-6xl px-5 pb-6 pt-5 sm:px-8 sm:pb-8 sm:pt-6 lg:px-10 ${
             isConstrainedView ? 'lg:flex lg:h-[calc(100vh-4rem)] lg:flex-col lg:overflow-hidden' : ''
           }`}
         >
