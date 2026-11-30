@@ -130,8 +130,6 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
 
   return (
     <div className="min-h-screen bg-[#0B0B0C] text-[#F5F1E8]">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_90%_-10%,rgba(212,175,55,0.08),transparent_45%)]" />
-
       {mobileNavOpen ? (
         <button
           type="button"
@@ -146,12 +144,9 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-start justify-between gap-2 border-b border-white/10 px-5 py-5">
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-white/10 px-5">
           <div className="min-w-0">
             <p className="font-headline-sm text-[17px] leading-tight text-[#F5F1E8]">Yazdani Enterprises</p>
-            <p className="mt-1.5 font-label-kicker text-[9px] uppercase tracking-[0.22em] text-[#8E846F]">
-              Admin Console
-            </p>
           </div>
           <button
             type="button"
@@ -209,8 +204,8 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
       <div
         className={`relative min-h-screen md:pl-64 ${isConstrainedView ? 'lg:h-screen lg:overflow-hidden' : ''}`}
       >
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B0B0C]/85 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
+        <header className="sticky top-0 z-30 h-16 border-b border-white/10 bg-[#0B0B0C]">
+          <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -242,7 +237,7 @@ export default function AdminDashboard({ user }: { user: AuthUser }) {
 
         <main
           className={`relative mx-auto max-w-6xl px-5 py-5 sm:px-8 sm:py-6 lg:px-10 ${
-            isConstrainedView ? 'lg:flex lg:h-[calc(100vh-5.5rem)] lg:flex-col lg:overflow-hidden' : ''
+            isConstrainedView ? 'lg:flex lg:h-[calc(100vh-4rem)] lg:flex-col lg:overflow-hidden' : ''
           }`}
         >
           {activeSection === 'dashboard' ? (

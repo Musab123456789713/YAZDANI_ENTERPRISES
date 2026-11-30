@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
-import Icon from '@/components/ui/Icon';
+import { Building2, Map as MapIcon, MessageCircle, UserRound } from 'lucide-react';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { whatsappLink } from '@/data/siteContent';
 
 type NavSection = 'listings' | 'societies';
 
 const SECTION_IDS: NavSection[] = ['listings', 'societies'];
+
+const ITEM_CLASS =
+  'flex min-h-[52px] w-full flex-col items-center justify-center transition-colors';
+const ACTIVE_CLASS = 'text-[#D4AF37]';
+const IDLE_CLASS = 'text-[#9A9285] hover:text-[#D4AF37]';
+const ICON_CLASS = 'h-5 w-5';
+const LABEL_CLASS = 'mt-1 text-[11px] font-medium leading-tight tracking-normal';
 
 export default function BottomNav() {
   const [activeSection, setActiveSection] = useState<NavSection>('listings');
@@ -46,38 +53,36 @@ export default function BottomNav() {
   }, []);
 
   const tabClass = (section: NavSection) =>
-    `flex flex-col items-center justify-center h-full py-1 transition-colors ${
-      activeSection === section ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-    }`;
+    `${ITEM_CLASS} ${activeSection === section ? ACTIVE_CLASS : IDLE_CLASS}`;
 
   return (
-    <nav className="fixed bottom-0 w-full z-50 pb-safe bg-surface/95 backdrop-blur-md border-t border-[#d4af37]/30 shadow-[0_-8px_32px_rgba(0,0,0,0.75)]">
-      <div className="h-16 px-space-sm grid grid-cols-4 items-center gap-1">
+    <nav className="fixed bottom-0 z-50 w-full border-t border-white/10 bg-[#0B0B0C] pb-[env(safe-area-inset-bottom)]">
+      <div className="grid w-full grid-cols-4 items-center gap-1 px-2 py-2.5">
         <a href="#listings" className={tabClass('listings')} aria-current={activeSection === 'listings' ? 'page' : undefined}>
-          <Icon name="domain" className="text-[22px]" />
-          <span className="font-label-md text-[11px] font-semibold mt-0.5 leading-none">Portfolio</span>
+          <Building2 className={ICON_CLASS} strokeWidth={1.75} />
+          <span className={LABEL_CLASS}>Portfolio</span>
         </a>
         <a href="#societies" className={tabClass('societies')} aria-current={activeSection === 'societies' ? 'page' : undefined}>
-          <Icon name="map" className="text-[22px]" />
-          <span className="font-label-md text-[11px] font-semibold mt-0.5 leading-none">Societies</span>
+          <MapIcon className={ICON_CLASS} strokeWidth={1.75} />
+          <span className={LABEL_CLASS}>Societies</span>
         </a>
         <a
           href={whatsappLink()}
           target="_blank"
           rel="noreferrer"
-          className="flex flex-col items-center justify-center h-full py-1 text-primary hover:text-primary-fixed transition-colors"
+          className={`${ITEM_CLASS} ${IDLE_CLASS}`}
         >
-          <Icon name="chat" className="text-[22px]" />
-          <span className="font-label-md text-[11px] font-semibold mt-0.5 leading-none">WhatsApp</span>
+          <MessageCircle className={ICON_CLASS} strokeWidth={1.75} />
+          <span className={LABEL_CLASS}>WhatsApp</span>
         </a>
         <button
           type="button"
           onClick={() => window.location.assign(accountHref)}
           aria-label="Account — Sign In or Create Your Account"
-          className="flex flex-col items-center justify-center h-11 rounded bg-[#141416] border border-[#d4af37]/45 text-primary shadow-[0_2px_10px_rgba(212,175,55,0.18)] hover:bg-[#d4af37]/10 hover:border-[#d4af37]/70 transition-all active:scale-[0.98] font-bold"
+          className={`${ITEM_CLASS} ${IDLE_CLASS}`}
         >
-          <Icon name="account_circle" className="text-[20px] leading-none" />
-          <span className="font-label-md text-[10px] uppercase tracking-wider leading-none mt-0.5">Account</span>
+          <UserRound className={ICON_CLASS} strokeWidth={1.75} />
+          <span className={LABEL_CLASS}>Account</span>
         </button>
       </div>
     </nav>

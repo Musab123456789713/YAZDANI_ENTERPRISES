@@ -137,7 +137,13 @@ export default function AuthPage() {
           </button>
         </div>
 
-        <h1 className="mt-4 font-headline-md text-3xl font-semibold leading-tight text-[#F5F1E8] sm:text-headline-md sm:leading-[38px]">
+        <h1
+          className={
+            isSignIn && !showForgotForm
+              ? 'mt-4 whitespace-nowrap font-headline-md text-[clamp(1.55rem,6.6vw,2.15rem)] font-semibold leading-tight text-[#F5F1E8]'
+              : 'mt-4 font-headline-md text-3xl font-semibold leading-tight text-[#F5F1E8] sm:text-headline-md sm:leading-[38px]'
+          }
+        >
           {showForgotForm ? 'Reset your password' : isSignIn ? 'Sign in to your account' : 'Create your account'}
         </h1>
 
