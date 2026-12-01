@@ -1,7 +1,7 @@
 export const CONTACT = {
-  whatsappNumber: '923001234567',
-  phoneHref: 'tel:+923001234567',
-  phoneDisplay: '+92 300 1234567',
+  whatsappNumber: '923368301494',
+  phoneHref: 'tel:+923368301494',
+  phoneDisplay: '+92 336 8301494',
   email: 'advisory@yazdanienterprises.com',
   conciergeEmail: 'concierge@yazdani.pk',
 } as const;
